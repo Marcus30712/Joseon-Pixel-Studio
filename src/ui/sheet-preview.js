@@ -1,5 +1,5 @@
-// 걷기 시트 미리보기: 칸을 1초에 8장씩 넘겨 보여 준다. 누르면 멈춤·다시 재생.
-// 타이머는 작품이 걷기 시트일 때만 돈다 (쿼터뷰·아이콘 작품에서는 쉬어서 전지를 아낀다).
+// 캐릭터 시트 동작 미리보기: 칸을 1초에 8장씩 넘겨 보여 준다. 누르면 멈춤·다시 재생.
+// 타이머는 작품이 캐릭터 시트일 때만 돈다 (쿼터뷰·아이콘 작품에서는 쉬어서 전지를 아낀다).
 import { sheetFrameRect } from '../core/project.js';
 import { h } from './dom.js';
 import { rasterToImageData } from './raster-canvas.js';
@@ -19,7 +19,7 @@ function cropFrame(raster, r) {
 }
 
 export function createSheetPreview({ getProject, getComposite }) {
-  const canvas = h('canvas', { class: 'sheet-preview', title: '걷기 미리보기 (누르면 멈춤)', 'aria-label': '걷기 미리보기' });
+  const canvas = h('canvas', { class: 'sheet-preview', title: '동작 미리보기 (누르면 멈춤)', 'aria-label': '동작 미리보기' });
   let frame = 0;
   let paused = false;
   let timer = 0;

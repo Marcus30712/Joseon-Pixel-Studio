@@ -1,10 +1,12 @@
-// 의상 세트(걷기 시트 9개)를 그려 src/parts/cloth-grids.js(글자 격자)로 저장한다.
+// 의상 세트(걷기·휘두르기 시트, 앞·뒷모습)를 그려 src/parts/cloth-grids.js(글자 격자)로 저장한다.
 // 실행: node tools/draw-cloth-parts.mjs
 //
 // 시트 = 24×32 칸 4개를 가로로 이은 96×32. 오른쪽(정면 방향)을 보고 걷는 모습.
 // 옷·모자는 모두 몸과 같은 자세(pose) 함수로 그려 프레임마다 어긋나지 않는다.
 // 프레임: 0 앞다리 앞으로 · 1 지나감(몸 1도트 위) · 2 뒷다리 앞으로 · 3 지나감(몸 1도트 위)
 // 뒷모습(back = true)은 오른쪽 위로 걸어가는 등. 다리·팔·흔들림은 앞모습과 똑같고 머리·옷 앞쪽 장식만 다르다.
+// 휘두르기(action 'swing'): 발은 버티고 서서, 0 부채를 반대쪽 허리께로 당김 · 1 앞으로 휘두르는 중 · 2 끝까지 휘둘러 부채가 펼쳐짐 · 3 접고 제자리.
+//   1·2칸은 윗몸(22줄 위)이 1도트 앞으로 기운다 — 모든 층에 똑같이 적용해 옷이 어긋나지 않는다.
 import { CHAR, writeGridsModule } from './iso-draw.mjs';
 
 const FW = 24;
@@ -21,7 +23,29 @@ const FEET = [
   { near: [13, 29], far: [11, 30] },
 ];
 
-function pose(f) {
+// 휘두르기: 앞손(부채 쥔 손) 위치, 뒷손 흔들림, 윗몸 기울기
+const SWING_HAND = [[10, 17], [18, 14], [16, 18], [16, 20]]; // 0: 몸 앞을 가로질러 반대쪽 허리께로 당김
+const SWING_FAR = [7, 8, 9, 8];
+const LEAN = [0, 1, 1, 0];
+
+function pose(f, action = 'walk') {
+  if (action === 'swing') {
+    const up = (y) => y;
+    return {
+      b: 0,
+      up,
+      headTop: 4,
+      torso: { x0: 8, x1: 15, y0: 14, y1: 21 },
+      arms: {
+        far: { sx: 8, sy: 15, hx: SWING_FAR[f], hy: 20 },
+        near: { sx: 15, sy: 15, hx: SWING_HAND[f][0], hy: SWING_HAND[f][1] },
+      },
+      legs: {
+        far: { hx: 10, hy: 22, fx: 9, fy: 30 },
+        near: { hx: 13, hy: 22, fx: 16, fy: 30 },
+      },
+    };
+  }
   const b = BOB[f];
   const up = (y) => y - b;
   return {
@@ -58,6 +82,30 @@ function limb(m, x0, y0, x1, y1, w, c) {
     for (let x = l; x < l + w; x++) px(m, x, y, typeof c === 'function' ? c(x, y, x - l) : c);
   }
 }
+/** 아무 방향으로나 긋는 굵은 선 (w×w 붓). 위로 드는 팔에 쓴다 */
+function seg(m, x0, y0, x1, y1, w, c) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) {
+    const x = Math.round(x0 + ((x1 - x0) * i) / n);
+    const y = Math.round(y0 + ((y1 - y0) * i) / n);
+    for (let dy = 0; dy < w; dy++) for (let dx = 0; dx < w; dx++) px(m, x + dx - (w > 2 ? 1 : 0), y + dy, typeof c === 'function' ? c(x + dx, y + dy, dx) : c);
+  }
+}
+/** 팔이 아래로 내려가면 limb(걷기와 같은 그림), 아니면 seg */
+const isDown = (a) => a.hy >= a.sy + 3 && Math.abs(a.hx - a.sx) <= a.hy - a.sy;
+
+/** 휘두르기 1·2칸: 윗몸(22줄 위)을 1도트 앞으로. all이면 층 전체(손에 든 부채) */
+function applyLean(m, f, all = false) {
+  const dx = LEAN[f];
+  if (!dx) return m;
+  const out = layer();
+  for (const [k, c] of m) {
+    const [x, y] = k.split(',').map(Number);
+    px(out, all || y < 22 ? x + dx : x, y, c);
+  }
+  return out;
+}
+
 /** 비어 있는 이웃 칸(상하좌우)에 테두리를 두른다 */
 function outerOutline(m, c) {
   const add = [];
@@ -81,8 +129,8 @@ function legSpan(p, y, extra) {
 }
 
 // ---- 기본 몸 ----
-function drawBody(f, back = false) {
-  const p = pose(f);
+function drawBody(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const { up } = p;
   // 뒷다리·뒷팔(어둡게) → 몸통 → 앞다리 → 앞팔
@@ -91,7 +139,8 @@ function drawBody(f, back = false) {
     rect(m, g.fx - 1, g.fy - 1, g.fx + 2, g.fy, (x, y) => (y === g.fy ? '볏짚 그늘' : '볏짚')); // 짚신
   };
   const arm = (a, skin) => {
-    limb(m, a.sx, a.sy, a.hx, a.hy, 2, skin);
+    if (isDown(a)) limb(m, a.sx, a.sy, a.hx, a.hy, 2, skin);
+    else seg(m, a.sx, a.sy, a.hx, a.hy, 2, skin);
     rect(m, a.hx - 1, a.hy, a.hx, a.hy + 1, skin);
   };
   leg(p.legs.far, '살빛 그늘');
@@ -130,11 +179,18 @@ function drawBody(f, back = false) {
 
 // ---- 옷 ----
 function sleeve(m, a, w, c, cuffY) {
-  limb(m, a.sx, a.sy, a.hx, Math.min(a.hy - 1, cuffY ?? a.hy - 1), w, c);
+  if (isDown(a)) {
+    limb(m, a.sx, a.sy, a.hx, Math.min(a.hy - 1, cuffY ?? a.hy - 1), w, c);
+    return;
+  }
+  // 든 팔: 어깨에서 손목 바로 앞까지
+  const n = Math.max(Math.abs(a.hx - a.sx), Math.abs(a.hy - a.sy), 1);
+  const k = Math.max(0, n - 1) / n;
+  seg(m, a.sx, a.sy, Math.round(a.sx + (a.hx - a.sx) * k), Math.round(a.sy + (a.hy - a.sy) * k), Math.min(w, 3), c);
 }
 
-function farmerClothes(f, back = false) {
-  const p = pose(f);
+function farmerClothes(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const { up } = p;
   // 바지 (넉넉하게, 발목에 대님)
@@ -158,8 +214,8 @@ function farmerClothes(f, back = false) {
   return m;
 }
 
-function headTowel(f, back = false) {
-  const p = pose(f);
+function headTowel(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const t = p.headTop;
   rect(m, 7, t + 2, 16, t + 3, (x, y) => (y === t + 3 || x <= 8 ? '회벽 그늘' : '백'));
@@ -175,8 +231,8 @@ function headTowel(f, back = false) {
   return m;
 }
 
-function seonbiDopo(f, back = false) {
-  const p = pose(f);
+function seonbiDopo(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const { up } = p;
   sleeve(m, p.arms.far, 4, '회벽 그늘', p.arms.far.hy - 1);
@@ -208,8 +264,8 @@ function seonbiDopo(f, back = false) {
   return m;
 }
 
-function gat(f, back = false) {
-  const p = pose(f);
+function gat(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const t = p.headTop;
   // 대우(모자): 검은 말총, 띠 한 줄. 몸이 1도트 뜨는 칸에서도 그림판 위(y=0)를 넘지 않는 높이
@@ -226,8 +282,8 @@ function gat(f, back = false) {
   return m;
 }
 
-function chimaJeogori(f, back = false) {
-  const p = pose(f);
+function chimaJeogori(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const { up } = p;
   // 치마: 가슴께부터 발목까지, 걸음에 따라 밑단이 흔들린다
@@ -258,8 +314,8 @@ function chimaJeogori(f, back = false) {
   return m;
 }
 
-function paeraengi(f) {
-  const p = pose(f);
+function paeraengi(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const t = p.headTop;
   rect(m, 6, t + 1, 17, t + 2, (x, y) => (y === t + 2 ? '볏짚 그늘' : x % 2 ? '마른 짚' : '볏짚'));
@@ -267,8 +323,8 @@ function paeraengi(f) {
   return m;
 }
 
-function satgat(f) {
-  const p = pose(f);
+function satgat(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const t = p.headTop;
   // 꼭지에서 아래로 넓어지는 원뿔 (얼굴 위쪽을 가린다)
@@ -284,10 +340,11 @@ function satgat(f) {
   return m;
 }
 
-function hapjukseon(f) {
-  const p = pose(f);
+function hapjukseon(f, back = false, action = 'walk') {
+  const p = pose(f, action);
   const m = layer();
   const { hx, hy } = p.arms.near;
+  if (action === 'swing') return swingFan(m, f, hx, hy);
   // 앞손에 쥔 접은 부채: 손에서 앞·위로 비스듬히
   for (let i = 0; i < 6; i++) {
     const x = hx + 1 + Math.floor(i / 2);
@@ -296,6 +353,26 @@ function hapjukseon(f) {
     px(m, x + 1, y, i >= 4 ? '회벽 그늘' : '나무');
   }
   px(m, hx, hy + 2, '적'); // 선추(술)
+  return m;
+}
+
+/** 휘두르기 부채: 0·1·3칸은 접은 부채, 2칸은 앞·아래로 촥 펼친 부채 */
+function swingFan(m, f, hx, hy) {
+  if (f === 2) {
+    const at = (r, deg) => {
+      const a = (deg * Math.PI) / 180;
+      return [Math.round(hx + Math.cos(a) * r), Math.round(hy + 1 + Math.sin(a) * r)];
+    };
+    for (let r = 1; r <= 4; r += 0.25) for (let deg = 10; deg <= 115; deg += 3) px(m, ...at(r, deg), r >= 3.75 ? '회벽 그늘' : '한지');
+    for (let deg = 10; deg <= 115; deg += 35) for (let r = 0; r <= 3.5; r += 0.5) px(m, ...at(r, deg), '밝은 나무'); // 살
+    px(m, hx, hy + 1, '짙은 나무'); // 사북(고정 못)
+    return m;
+  }
+  const tip = f === 0 ? [hx - 3, hy - 3] : f === 1 ? [hx + 2, hy - 4] : [hx + 1, hy + 4];
+  seg(m, hx, hy, tip[0], tip[1], 1, (x, y) => {
+    const d = Math.max(Math.abs(x - hx), Math.abs(y - hy));
+    return d === 0 ? '짙은 나무' : d >= 4 ? '한지' : '밝은 나무';
+  });
   return m;
 }
 
@@ -322,10 +399,16 @@ const DRAW = {
   satgat,
   hapjukseon,
 };
-// 앞모습 9개, 그 짝인 뒷모습 9개 (id 뒤에 -back)
+// 걷기: 앞모습 9개, 그 짝인 뒷모습 9개 (id 뒤에 -back)
 const GRIDS = {};
 for (const [id, draw] of Object.entries(DRAW)) GRIDS[id] = sheet((f) => draw(f, false));
 for (const [id, draw] of Object.entries(DRAW)) GRIDS[`${id}-back`] = sheet((f) => draw(f, true));
+// 휘두르기 앞·뒷모습 (id 뒤에 -swing, -swing-back)
+for (const back of [false, true]) {
+  for (const [id, draw] of Object.entries(DRAW)) {
+    GRIDS[`${id}-swing${back ? '-back' : ''}`] = sheet((f) => applyLean(draw(f, back, 'swing'), f, id === 'hapjukseon'));
+  }
+}
 
 writeGridsModule('src/parts/cloth-grids.js',
   '// 자동 생성 파일: node tools/draw-cloth-parts.mjs\n'

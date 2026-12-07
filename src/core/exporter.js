@@ -38,7 +38,7 @@ export function scaleRaster(raster, scale) {
   return { w, h, data };
 }
 
-/** 걷기 시트 그림을 칸별로 잘라 배율만큼 키운다 */
+/** 캐릭터 시트 그림을 칸별로 잘라 배율만큼 키운다 */
 export function sheetFrames(project, raster, scale) {
   const { frameW, frameH, frames } = project.sheet;
   const out = [];
@@ -62,5 +62,5 @@ export function walkGifDelays(n) {
 
 export function gifFileName(name, frameW, frameH, scale) {
   const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '작품';
-  return `${safe}-walk-${frameW}x${frameH}-${scale}x.gif`;
+  return `${safe}-anim-${frameW}x${frameH}-${scale}x.gif`;
 }

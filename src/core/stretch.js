@@ -38,7 +38,7 @@ export function renderPart(part, spans) {
   return { raster, startX: 0 - minX, startY: 0 - minY, spans: n }; // 0 - x: -0 방지
 }
 
-/** 부품 줄 썸네일용 그림. 걷기 시트(frames > 1)는 첫 칸에서 그린 부분만 잘라 보여 준다. */
+/** 부품 줄 썸네일용 그림. 캐릭터 시트(frames > 1)는 첫 칸에서 그린 부분만 잘라 보여 준다. */
 export function partThumbRaster(part) {
   const r = renderPart(part).raster;
   if (!(part.frames > 1)) return r;
