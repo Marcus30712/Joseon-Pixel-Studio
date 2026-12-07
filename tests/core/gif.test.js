@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeGif, MSG_GIF_COLORS } from '../../src/core/gif.js';
-import { sheetFrames, gifFileName, walkGifDelays, turnGifFileName } from '../../src/core/exporter.js';
+import { sheetFrames, gifFileName, walkGifDelays, turnGifFileName, motionFileName, framesStrip, motionFrames } from '../../src/core/exporter.js';
 import { createProject } from '../../src/core/project.js';
 import { createRaster, setPx } from '../../src/core/raster.js';
 import { parseHex } from '../../src/core/color.js';
@@ -66,4 +66,24 @@ test('sheetFrames cuts a walk sheet into scaled frames; names and delays for 8 f
 
 test('turntable GIF file name', () => {
   assert.equal(turnGifFileName('큰 항아리', 20, 22, 4), '큰_항아리-turn-20x22-4x.gif');
+});
+
+// ── v0.10.0 가축 움직임 ──
+test('motion file names say the action, frame size and scale (GIF and PNG strip)', () => {
+  assert.equal(motionFileName('황소', 'walk', 35, 32, 3, 'gif'), '황소-walk-35x32-3x.gif');
+  assert.equal(motionFileName('수탉·암탉', 'tail', 21, 18, 2, 'png'), '수탉_암탉-tail-21x18-2x.png');
+});
+
+test('a motion strip puts the frames side by side, left to right', () => {
+  const a = createRaster(2, 1); a.data[0] = 7;
+  const b = createRaster(2, 1); b.data[1] = 9;
+  const s = framesStrip([a, b]);
+  assert.deepEqual([s.w, s.h, Array.from(s.data)], [4, 1, [7, 0, 0, 9]]);
+});
+
+test('a flipped animal exports flipped: every motion frame is mirrored left-right', () => {
+  const a = createRaster(3, 1); a.data[0] = 5;
+  const motion = { frameW: 3, frameH: 1, frames: [a] };
+  assert.deepEqual(Array.from(motionFrames(motion, false)[0].data), [5, 0, 0]);
+  assert.deepEqual(Array.from(motionFrames(motion, true)[0].data), [0, 0, 5]);
 });

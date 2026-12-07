@@ -206,16 +206,32 @@ export function createModel() {
 export function renderTurntable(build, { center, frames = TURN_FRAMES }) {
   const m = createModel();
   build(m);
-  const [cu, cv] = center;
+  return renderViews(Array.from({ length: frames }, (_, k) => ({ pts: m.pts, th: (2 * Math.PI * k) / frames })), center);
+}
+
+/**
+ * 0번 장 방향 그대로, 자세만 바꿔 count장을 그린다 (가축 걷기·꼬리 흔들기).
+ * build(m, i) — i번 장의 자세로 모형을 쌓는다. 모든 장이 같은 크기이고 origin은 renderTurntable과 같은 뜻.
+ */
+export function renderPoses(build, { center, count }) {
+  const views = Array.from({ length: count }, (_, i) => {
+    const m = createModel();
+    build(m, i);
+    return { pts: m.pts, th: 0 };
+  });
+  return renderViews(views, center);
+}
+
+/** 점 묶음들을 각자 각도로 돌려 그리고, 모든 장을 한 크기로 맞춘다 */
+function renderViews(list, [cu, cv]) {
   const views = [];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (let k = 0; k < frames; k++) {
-    const th = (2 * Math.PI * k) / frames;
+  for (const { pts, th } of list) {
     const cos = Math.cos(th);
     const sin = Math.sin(th);
     const depth = new Map();
     const color = new Map();
-    for (const [u, v, z, nu, nv, nz, name] of m.pts) {
+    for (const [u, v, z, nu, nv, nz, name] of pts) {
       const ru = nu * cos - nv * sin;
       const rv = nu * sin + nv * cos;
       if (-ru - rv + nz < -0.05) continue; // 보는 쪽에서 등을 돌린 면

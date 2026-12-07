@@ -234,3 +234,57 @@ test('animals (v0.9.0): 황소 from the 가축 tab spins in 8 frames', async () 
   assert.deepEqual([gif.frames, gif.w, gif.h], [8, Number(m[1]) * s, Number(m[2]) * s]);
   await ctx.close();
 });
+
+test('animal motion (v0.10.0): 황소 walks as a 4-frame GIF and wags as a 4-frame PNG strip', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  await page.locator('.parts-tabs button', { hasText: '가축' }).click();
+  await page.locator('.parts-thumbs button[title="황소"]').click();
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="motion-gif"]').click();
+  assert.ok(!(await page.locator('.sheet').innerText()).includes('null'), 'no stray "null" text in the dialog');
+  // 걷기 GIF
+  const [gifDl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-motion-gif"]').click(),
+  ]);
+  const g = gifDl.suggestedFilename().match(/^황소-walk-(\d+)x(\d+)-(\d+)x\.gif$/);
+  assert.ok(g, gifDl.suggestedFilename());
+  const gif = await decodeGifInPage(page, await gifDl.path(), Number(g[3]), [[0, 0]]);
+  assert.deepEqual([gif.frames, gif.w, gif.h], [4, Number(g[1]) * Number(g[3]), Number(g[2]) * Number(g[3])]);
+  // 꼬리 흔들기 PNG 띠
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="motion-gif"]').click();
+  await page.locator('.sheet button[data-motion="tail"]').click();
+  const [pngDl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-motion-png"]').click(),
+  ]);
+  const p = pngDl.suggestedFilename().match(/^황소-tail-(\d+)x(\d+)-(\d+)x\.png$/);
+  assert.ok(p, pngDl.suggestedFilename());
+  const png = await readFile(await pngDl.path());
+  const [w, hgt] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  assert.deepEqual([w, hgt], [4 * Number(p[1]) * Number(p[3]), Number(p[2]) * Number(p[3])]);
+  // 좌우 뒤집은 가축은 뒤집힌 채로 저장된다 (같은 설정의 PNG 띠가 달라진다)
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="flip"]').click(); // 층 시트는 열린 채로 남는다
+  await page.locator('.sheet button[data-action="motion-gif"]').click();
+  const [flipDl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-motion-png"]').click(),
+  ]);
+  const flipped = await readFile(await flipDl.path());
+  assert.deepEqual([flipped.readUInt32BE(16), flipped.readUInt32BE(20)], [w, hgt], 'same size');
+  assert.ok(!flipped.equals(png), 'flipped strip differs');
+  // 가축이 아닌 물건에는 움직임 버튼이 없다
+  await page.locator('.parts-tabs button', { hasText: '물건' }).click();
+  await page.locator('.parts-thumbs button[title="큰 항아리"]').click();
+  await page.locator('.tools button[data-action="layers"]').click();
+  assert.equal(await page.locator('.sheet button[data-action="motion-gif"]').count(), 0);
+  assert.equal(await page.locator('.sheet button[data-action="turn-gif"]').count(), 1);
+  await page.locator('.sheet button[data-action="turn-gif"]').click();
+  assert.ok(!(await page.locator('.sheet').innerText()).includes('null'), 'no stray "null" in the turn dialog either');
+  await ctx.close();
+});

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ANIMAL_PARTS } from '../../src/parts/animals.js';
 import { ALL_PARTS } from '../../src/parts/index.js';
-import { TURNTABLE_MODELS, turntableFor, hasTurntable } from '../../src/parts/turntable-models.js';
+import { TURNTABLE_MODELS, turntableFor, hasTurntable, MOTIONS, motionFor, hasMotion } from '../../src/parts/turntable-models.js';
 import { createModel } from '../../src/core/turntable.js';
 import { JOSEON_PALETTE } from '../../src/core/palette.js';
 import { createProject } from '../../src/core/project.js';
@@ -101,4 +101,48 @@ test('sizes next to a 32-dot person: the ox is the biggest, chicks the smallest'
   for (const id of IDS) if (id !== 'byeongari') assert.ok(s.byeongari.height < s[id].height, `chicks shorter than ${id}`);
   for (const id of ['dak', 'goyangi', 'geowi']) assert.ok(s[id].height <= 12, `${id} ${s[id].height}`);
   for (const id of ['nureongi', 'heukdwaeji', 'heukyeomso']) assert.ok(s[id].height >= 8 && s[id].height <= 16, `${id} ${s[id].height}`);
+});
+
+// ── v0.10.0 움직임: 걷기 4장, 꼬리 흔들기 4장 (0번 장 방향 그대로 제자리에서) ──
+test('every animal has a 4-frame walk and a 4-frame tail motion; nothing else moves', () => {
+  assert.deepEqual(MOTIONS, ['walk', 'tail']);
+  const allowed = new Set(JOSEON_PALETTE.map((c) => c.hex));
+  for (const id of IDS) {
+    assert.ok(hasMotion(id), id);
+    for (const action of MOTIONS) {
+      const mo = motionFor(id, action);
+      assert.equal(mo.frames.length, 4, `${id} ${action}`);
+      assert.ok(mo.frameW <= 80 && mo.frameH <= 80, `${id} ${action} ${mo.frameW}x${mo.frameH}`);
+      for (const f of mo.frames) {
+        assert.ok(f.data.filter(Boolean).length > 15, `${id} ${action} drawn`);
+        for (const px of f.data) if (px) assert.ok(allowed.has(pxToHex(px)), `${id} ${action}: ${pxToHex(px)}`);
+      }
+      const shapes = new Set(mo.frames.map((f) => Array.from(f.data).join(',')));
+      assert.ok(shapes.size >= 3, `${id} ${action}: only ${shapes.size} different frames`);
+    }
+    assert.equal(motionFor(id, 'dance'), null);
+  }
+  for (const id of ['jar-large', 'seongmun', 'stone-wall']) {
+    assert.equal(hasMotion(id), false, id);
+    assert.equal(motionFor(id, 'walk'), null, id);
+  }
+});
+
+test('while walking or wagging, an animal stays on the ground: a foot touches it and nothing sinks below', () => {
+  for (const id of IDS) for (const action of MOTIONS) for (let t = 0; t < 4; t++) {
+    const m = createModel();
+    TURNTABLE_MODELS[id].build(m, { action, t });
+    let zMin = Infinity, low = Infinity;
+    for (const [u, v, z] of m.pts) { zMin = Math.min(zMin, z); low = Math.min(low, u, v, z); }
+    assert.ok(zMin <= 0.3, `${id} ${action} ${t}: floats (${zMin.toFixed(2)})`);
+    assert.ok(low >= -0.05, `${id} ${action} ${t}: below u·v·z = 0 (${low.toFixed(2)})`);
+  }
+});
+
+test('walk and tail of the same animal share one frame size, so a game can switch between them without a jump', () => {
+  for (const id of IDS) {
+    const w = motionFor(id, 'walk');
+    const t = motionFor(id, 'tail');
+    assert.deepEqual([w.frameW, w.frameH, w.origin], [t.frameW, t.frameH, t.origin], id);
+  }
 });

@@ -1,6 +1,6 @@
 // 물건 턴테이블 모형. 처음 11개는 쿼터뷰 부품(things.js)과 같은 치수·색으로 겉면 전체를 다시 쌓았다.
 // 돌담·싸리 울타리처럼 길게 늘어나는 부품은 돌리지 않는다.
-import { renderTurntable } from '../core/turntable.js';
+import { renderTurntable, renderPoses } from '../core/turntable.js';
 import { TAU, mod, hash, jarProfile } from './models/kit.js';
 import { GUARD_MODELS } from './models/guard.js';
 import { FARM_MODELS } from './models/farm.js';
@@ -175,4 +175,28 @@ export function turntableFor(id) {
   if (!model) return null;
   if (!cache.has(id)) cache.set(id, renderTurntable((m) => model.build(m), { center: model.center }));
   return cache.get(id);
+}
+
+// ── v0.10.0 가축 움직임: 0번 장 방향 그대로 걷기·꼬리 흔들기 4장씩 ──
+export const MOTIONS = ['walk', 'tail'];
+export const MOTION_FRAMES = 4;
+/** 움직임이 있는지만 (가축) */
+export const hasMotion = (id) => Object.hasOwn(ANIMAL_MODELS, id ?? '');
+const motionCache = new Map();
+/**
+ * 가축 id의 동작 → { frameW, frameH, frames, origin } (없으면 null). 한 번 그리면 기억.
+ * 걷기·꼬리 8장을 한 번에 그려 나누므로, 두 동작의 칸 크기·원점이 같다 (게임에서 바꿔 틀어도 튀지 않는다).
+ */
+export function motionFor(id, action) {
+  if (!hasMotion(id) || !MOTIONS.includes(action)) return null;
+  if (!motionCache.has(id)) {
+    const model = ANIMAL_MODELS[id];
+    const all = renderPoses((m, i) => model.build(m, { action: MOTIONS[Math.floor(i / MOTION_FRAMES)], t: i % MOTION_FRAMES }),
+      { center: model.center, count: MOTIONS.length * MOTION_FRAMES });
+    motionCache.set(id, Object.fromEntries(MOTIONS.map((a, k) => [a, {
+      frameW: all.frameW, frameH: all.frameH, origin: all.origin,
+      frames: all.frames.slice(k * MOTION_FRAMES, (k + 1) * MOTION_FRAMES),
+    }])));
+  }
+  return motionCache.get(id)[action];
 }
