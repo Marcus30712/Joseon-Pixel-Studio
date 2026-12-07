@@ -81,3 +81,60 @@ test('the page links the manifest', async () => {
   assert.equal((await res.json()).name, '조선 픽셀 스튜디오');
   await ctx.close();
 });
+
+/** GIF를 브라우저의 이미지 해독기(ImageDecoder)로 읽어 칸 수·크기·몇몇 도트를 얻는다 */
+async function decodeGifInPage(page, path, frameIndex, points) {
+  const b64 = (await readFile(path)).toString('base64');
+  return page.evaluate(async ([data, index, pts]) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const dec = new ImageDecoder({ data: bytes, type: 'image/gif' });
+    await dec.tracks.ready;
+    const track = dec.tracks.selectedTrack;
+    const { image } = await dec.decode({ frameIndex: index });
+    const c = new OffscreenCanvas(image.displayWidth, image.displayHeight);
+    const g = c.getContext('2d');
+    g.drawImage(image, 0, 0);
+    const out = { frames: track.frameCount, loop: track.repetitionCount, w: image.displayWidth, h: image.displayHeight,
+      px: pts.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data]) };
+    image.close();
+    return out;
+  }, [b64, frameIndex, points]);
+}
+
+test('GIF export: only on walk sheets, 4 looping frames that match the sheet', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  // 쿼터뷰 작품 메뉴에는 없다
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  await page.locator('.topbar button[data-action="menu"]').click();
+  assert.equal(await page.locator('.sheet .menu-item', { hasText: 'GIF 내보내기' }).count(), 0);
+  await page.locator('.sheet .sheet-close').click();
+  // 걷기 시트 작품
+  await page.evaluate(() => window.__studio.openNew('sheet'));
+  await page.waitForFunction(() => window.__studio.project().sheet);
+  await page.evaluate(() => { window.__studio.editor.placePart('body-base'); window.__studio.editor.placePart('farmer-clothes'); });
+  // 1번 칸(가운데쯤)에서 칠해진 도트 하나를 고른다
+  const probe = await page.evaluate(() => {
+    for (let y = 31; y >= 0; y--) for (let x = 24; x < 48; x++) {
+      const v = window.__studio.sample(x, y);
+      if (v) return { x: x - 24, y, rgb: [(v >>> 16) & 255, (v >>> 8) & 255, v & 255] };
+    }
+    return null;
+  });
+  assert.ok(probe);
+  await page.locator('.topbar button[data-action="menu"]').click();
+  await page.locator('.sheet .menu-item', { hasText: 'GIF 내보내기' }).click();
+  await page.locator('.sheet button[data-scale="2"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-gif"]').click(),
+  ]);
+  assert.equal(download.suggestedFilename(), '작품_1-walk-24x32-2x.gif');
+  const gif = await decodeGifInPage(page, await download.path(), 1, [[probe.x * 2, probe.y * 2], [0, 0]]);
+  assert.deepEqual([gif.frames, gif.w, gif.h], [4, 48, 64]);
+  assert.equal(gif.loop, Infinity);
+  assert.deepEqual(gif.px[0], [...probe.rgb, 255]);
+  assert.equal(gif.px[1][3], 0);
+  await ctx.close();
+});

@@ -9,7 +9,7 @@ import { ALL_PARTS } from '../../src/parts/index.js';
 import { SHEET } from '../../src/parts/clothing.js';
 import { rasterToCanvas } from '../../src/ui/raster-canvas.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const URL_TEXT = 'marcus30712.github.io/Joseon-Pixel-Studio';
 const TOTAL = 5;
 const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
@@ -234,7 +234,7 @@ function grid(ids, cols) {
       <span class="chip">인터넷 없이 열림</span>
       <span class="chip">자동 저장</span>
       <span class="chip">작품 파일로 백업·이동</span>
-      <span class="chip">걷기 미리보기 8fps</span>
+      <span class="chip">걷기 시트 → GIF</span>
     </div></div>`);
   slot(el, 'png').append(pix(trimmed(house(2, 4)), 2));
 }

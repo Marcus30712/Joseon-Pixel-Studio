@@ -88,6 +88,7 @@ export async function startApp(root) {
       onMyPartMenu: (part) => myPartMenu(part),
       menuItems: () => [
         ['PNG 내보내기', () => ctl.openExport?.()],
+        ...(project.sheet ? [['GIF 내보내기 (걷기)', () => ctl.openGifExport?.()]] : []),
         ['작품 파일 내보내기', () => deliverFile(jsonBlob(projectToFile(project)), `${safeFileStem(project.name)}.json`)],
         ['내 부품 파일 내보내기', exportMyParts],
       ],
@@ -280,7 +281,13 @@ export async function startApp(root) {
 
   if (E2E) {
     exposeForTests(() => current, {
-      openNew: () => createAndOpen({ name: nextProjectName([]), width: 192, height: 192 }),
+      openNew: (kind = 'iso') => {
+        const [, , width, height] = KINDS.find(([k]) => k === kind) || KINDS[0];
+        return createAndOpen({
+          name: nextProjectName([]), width, height, view: kind === 'iso' ? 'iso' : 'flat',
+          sheet: kind === 'sheet' ? { frameW: width / SHEET_FRAMES, frameH: height, frames: SHEET_FRAMES } : null,
+        });
+      },
       exportProjectJson: () => JSON.stringify(projectToFile(current.project)),
     });
   }
