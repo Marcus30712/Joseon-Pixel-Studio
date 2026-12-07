@@ -5,6 +5,7 @@ import { TURNTABLE_MODELS, turntableFor, hasTurntable } from '../../src/parts/tu
 import { THING_PARTS } from '../../src/parts/things.js';
 import { MORE_THING_PARTS } from '../../src/parts/more-things.js';
 import { MORE_BUILDING_PARTS } from '../../src/parts/more-buildings.js';
+import { ANIMAL_PARTS } from '../../src/parts/animals.js';
 import { JOSEON_PALETTE } from '../../src/core/palette.js';
 import { pxToHex } from '../../src/core/color.js';
 
@@ -13,13 +14,15 @@ const IDS = ['jar-large', 'jar-small', 'jige', 'straw-bundle', 'rice-stack', 'wo
 const MORE_IDS = MORE_THING_PARTS.map((p) => p.id);
 // v0.8.0 한 채 건물 11개는 tests/core/more-buildings.test.js에서 따로 본다 (늘어나는 건물 부품은 돌지 않는다)
 const WHOLE_IDS = MORE_BUILDING_PARTS.filter((p) => p.category === 'whole').map((p) => p.id);
+// v0.9.0 가축 10마리는 tests/core/animals.test.js에서 따로 본다
+const ANIMAL_IDS = ANIMAL_PARTS.map((p) => p.id);
 const cache = new Map();
 const turn = (id) => { if (!cache.has(id)) cache.set(id, turntableFor(id)); return cache.get(id); };
 const mask = (r) => Array.from(r.data, (v) => (v ? 1 : 0));
 const luminance = (px) => ((px >>> 16) & 255) * 0.3 + ((px >>> 8) & 255) * 0.59 + (px & 255) * 0.11;
 
-test('eleven old things, every new thing and every whole building can spin; long walls and fences cannot', () => {
-  assert.deepEqual(Object.keys(TURNTABLE_MODELS).sort(), [...IDS, ...MORE_IDS, ...WHOLE_IDS].sort());
+test('eleven old things, every new thing, whole building and animal can spin; long walls and fences cannot', () => {
+  assert.deepEqual(Object.keys(TURNTABLE_MODELS).sort(), [...IDS, ...MORE_IDS, ...WHOLE_IDS, ...ANIMAL_IDS].sort());
   // 있는지만 본다 (그리지 않아 빠르다). 실제로 그려지는지는 아래와 more-things·more-buildings 테스트가 본다
   for (const part of MORE_BUILDING_PARTS) assert.equal(hasTurntable(part.id), part.kind === 'fixed', part.id);
   for (const part of THING_PARTS) assert.equal(hasTurntable(part.id), IDS.includes(part.id), part.id);

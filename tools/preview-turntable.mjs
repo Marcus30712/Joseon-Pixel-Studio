@@ -1,4 +1,4 @@
-// 물건 턴테이블 8장을 한 장에 늘어놓아 out/turntable-preview.png로 저장한다 (눈으로 확인용).
+// 물건·한 채 건물·가축 턴테이블 8장을 한 장에 늘어놓아 out/turntable-preview.png로 저장한다 (눈으로 확인용).
 // 왼쪽 회색 막대 = 사람 키 32도트. 실행: node tools/preview-turntable.mjs [배율=3] [부품 id ...]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRaster, stampRaster } from '../src/core/raster.js';

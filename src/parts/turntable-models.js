@@ -7,6 +7,7 @@ import { FARM_MODELS } from './models/farm.js';
 import { KITCHEN_MODELS } from './models/kitchen.js';
 import { STUDY_MODELS } from './models/study.js';
 import { WHOLE_MODELS } from './models/whole.js';
+import { ANIMAL_MODELS } from './models/animals.js';
 
 /** id → { center, build(m) } */
 export const TURNTABLE_MODELS = {
@@ -161,6 +162,8 @@ export const TURNTABLE_MODELS = {
 Object.assign(TURNTABLE_MODELS, GUARD_MODELS, FARM_MODELS, KITCHEN_MODELS, STUDY_MODELS);
 // v0.8.0 한 채 건물 11개 (more-buildings.js)
 Object.assign(TURNTABLE_MODELS, WHOLE_MODELS);
+// v0.9.0 가축 10마리 (animals.js)
+Object.assign(TURNTABLE_MODELS, ANIMAL_MODELS);
 
 /** 모형이 있는지만 (그리지 않는다) */
 export const hasTurntable = (id) => Object.hasOwn(TURNTABLE_MODELS, id ?? '');
