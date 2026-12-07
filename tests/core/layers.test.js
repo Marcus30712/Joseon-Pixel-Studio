@@ -180,3 +180,19 @@ test('nudgeVector uses the part step and flips its x', () => {
   assert.deepEqual(nudgeVector(layer, housePart, 'left'), [-1, 0]);
   assert.deepEqual(nudgeVector(layer, housePart, 'down'), [0, 1]);
 });
+
+test('placePart honors place center and origin', () => {
+  const p = newProject(16, 16);
+  const center = placePart(p, makeFixedPart({ id: 'ic', place: 'center' }), 'C1');
+  assert.deepEqual([center.x, center.y], [7, 7]);
+  const origin = placePart(p, makeFixedPart({ id: 'or', place: 'origin' }), 'O1');
+  assert.deepEqual([origin.x, origin.y], [0, 0]);
+});
+
+test('anchor part on tiny canvas does not throw', () => {
+  const p = newProject(8, 8);
+  const layer = placePart(p, makeStretchPart(), 'T1', 5);
+  assert.equal(p.activeLayerId, 'T1');
+  assert.ok(layer.raster.w > 0);
+  assert.equal(compositeLayers(p).w, 8);
+});

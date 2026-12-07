@@ -31,3 +31,29 @@ export function makeFixedPart(overrides = {}) {
     ...overrides,
   };
 }
+
+/** 층에서 칠해진 도트의 그림판 위 범위 */
+export function paintedBounds(layer) {
+  let top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+  const { w, h, data } = layer.raster;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!data[y * w + x]) continue;
+      top = Math.min(top, y + layer.y);
+      bottom = Math.max(bottom, y + layer.y);
+      left = Math.min(left, x + layer.x);
+      right = Math.max(right, x + layer.x);
+    }
+  }
+  return { top, bottom, left, right };
+}
+
+/** 부품의 모든 조각에서 팔레트 밖 색을 찾는다. */
+export function offPaletteColors(part, allowedHex, toHex) {
+  const bad = [];
+  for (const key of ['pixels', 'start', 'middle', 'end']) {
+    if (!part[key]) continue;
+    for (const px of part[key].data) if (px && !allowedHex.has(toHex(px))) bad.push(`${part.id}.${key}: ${toHex(px)}`);
+  }
+  return bad;
+}

@@ -1,4 +1,4 @@
-// 시작 부품으로 3칸 기와집을 조립해 out/에 PNG로 저장한다 (눈으로 확인용).
+// 시작 부품으로 3칸 기와집·초가집을 조립해 out/에 PNG로 저장한다 (눈으로 확인용).
 // 실행: node tools/preview-house.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createProject, createLayer, insertLayer } from '../src/core/project.js';
@@ -6,14 +6,20 @@ import { placePart, flipLayer, moveLayer, compositeLayers, nudgeVector } from '.
 import { scaleToRgba } from '../src/core/exporter.js';
 import { createRaster } from '../src/core/raster.js';
 import { parseHex } from '../src/core/color.js';
-import { GIWA_HOUSE_PARTS } from '../src/parts/giwa-house.js';
+import { ALL_PARTS } from '../src/parts/index.js';
 import { encodePng } from './png.mjs';
 
-const parts = new Map(GIWA_HOUSE_PARTS.map((p) => [p.id, p]));
+const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
+const RECIPES = {
+  giwa: [['chimney'], ['base-stone', 3], ['wall-side'], ['wall-front', 3], ['window-ttisal', 0, 0], ['door-ttisal', 0, 1],
+    ['window-ttisal', 0, 2], ['toenmaru', 3], ['giwa-roof-matbae', 3], ['daetdol', 0, 1]],
+  choga: [['mud-base', 3], ['mud-wall-side'], ['mud-wall-front', 3], ['window-ttisal', 0, 0], ['door-ttisal', 0, 1],
+    ['door-ttisal', 0, 2], ['choga-roof', 3], ['daetdol', 0, 1], ['jar-large']],
+};
 let n = 0;
 const id = () => `L${++n}`;
 
-function build({ flip }) {
+function build({ flip, recipe }) {
   const p = createProject({ id: 'p', name: '미리보기', width: 192, height: 192, now: '', firstLayerId: id() });
   const layers = [];
   const add = (partId, spans, kan = 0) => {
@@ -23,16 +29,7 @@ function build({ flip }) {
     layers.push(layer);
     return layer;
   };
-  add('chimney');
-  add('base-stone', 3);
-  add('wall-side');
-  add('wall-front', 3);
-  add('window-ttisal', 0, 0);
-  add('door-ttisal', 0, 1);
-  add('window-ttisal', 0, 2);
-  add('toenmaru', 3);
-  add('giwa-roof-matbae', 3);
-  add('daetdol', 0, 1);
+  for (const step of RECIPES[recipe]) add(...step);
   // 20×32 사람 실루엣 (비율 확인용)
   const person = createRaster(20, 32);
   const gray = parseHex('#808080');
@@ -56,8 +53,8 @@ function build({ flip }) {
 }
 
 mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
-for (const [file, flip] of [['giwa-3kan-4x.png', false], ['giwa-3kan-flipped-4x.png', true]]) {
-  const png = encodePng(scaleToRgba(build({ flip }), 4));
+for (const [file, flip, recipe] of [['giwa-3kan-4x.png', false, 'giwa'], ['giwa-3kan-flipped-4x.png', true, 'giwa'], ['choga-3kan-4x.png', false, 'choga']]) {
+  const png = encodePng(scaleToRgba(build({ flip, recipe }), 4));
   writeFileSync(new URL(`../out/${file}`, import.meta.url), png);
   console.log(`out/${file}`);
 }

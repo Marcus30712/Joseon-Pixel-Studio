@@ -3,13 +3,14 @@ import { createEditor } from '../core/editor.js';
 import { createHistory } from '../core/history.js';
 import { createGestureTracker } from '../core/gestures.js';
 import { zoomAt, pinchUpdate, panBy, screenToCanvas } from '../core/viewport.js';
-import { renderPart } from '../core/stretch.js';
+import { partThumbRaster } from '../core/stretch.js';
 import { parseHex, pxToHex } from '../core/color.js';
 import { getActiveLayer } from '../core/project.js';
 import { JOSEON_PALETTE, PALETTE_GROUPS } from '../core/palette.js';
 import { h, onLongPress, newId } from './dom.js';
 import { ICONS } from './icons.js';
 import { createCanvasView } from './canvas-view.js';
+import { createSheetPreview } from './sheet-preview.js';
 import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
@@ -17,7 +18,7 @@ import { exportPng } from './export-png.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -26,7 +27,8 @@ const TOOLS = [
 const TOOL_KEYS = { b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', v: 'move' };
 const TABS = [
   ['roof', '지붕'], ['wall', '벽·기둥'], ['opening', '문·창'],
-  ['base', '기단·마루'], ['etc', '기타'], ['mine', '내 부품'],
+  ['base', '기단·마루'], ['thing', '물건'], ['food', '음식'], ['cloth', '의상'],
+  ['etc', '기타'], ['mine', '내 부품'],
 ];
 const NUDGES = [['left', '←'], ['up', '↑'], ['right', '→'], ['down', '↓'], ['ne', '↗'], ['sw', '↙']];
 
@@ -34,7 +36,7 @@ const icon = (name) => { const s = h('span', { class: 'icon' }); s.innerHTML = I
 
 function thumbCanvas(part) {
   const c = h('canvas', { class: 'thumb', width: 48, height: 48 });
-  return fitRasterCanvas(renderPart(part).raster, 48, c);
+  return fitRasterCanvas(partThumbRaster(part), 48, c);
 }
 
 /**
@@ -89,10 +91,14 @@ export function openEditor(root, project, hooks) {
     getComposite: () => editor.composite(),
     getOverlay: () => ({ preview: editor.linePreview(), hover }),
   });
+  view.options.guide = project.view !== 'flat';
+  const sheetPreview = createSheetPreview({ getProject: () => project, getComposite: () => editor.composite() });
+  canvas.after(sheetPreview.el);
 
   function handleChange(kind) {
     if (kind === 'pixels' || kind === 'structure') {
       view.markPixels();
+      sheetPreview.draw();
       hooks.onChange?.(kind);
     } else {
       view.request();
@@ -368,6 +374,7 @@ export function openEditor(root, project, hooks) {
     openExport,
     close() {
       closeSheet();
+      sheetPreview.dispose();
       ro.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

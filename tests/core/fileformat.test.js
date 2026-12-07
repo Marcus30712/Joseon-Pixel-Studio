@@ -87,3 +87,33 @@ test('invalid files are rejected with a reason', () => {
   parts.parts[0].pixels.data.push('');
   expectError(parts, '부품 데이터가 손상됐어요');
 });
+
+test('view, sheet and place round trip; v0.1 files read as iso', async () => {
+  const { createProject: cp } = await import('../../src/core/project.js');
+  const s = cp({ id: 's', name: '시트', width: 96, height: 32, now: 'T', firstLayerId: 'L1', view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
+  const back = readFile(JSON.parse(JSON.stringify(projectToFile(s)))).project;
+  assert.equal(back.view, 'flat');
+  assert.deepEqual(back.sheet, { frameW: 24, frameH: 32, frames: 4 });
+  const old = JSON.parse(JSON.stringify(projectToFile(sampleProject())));
+  delete old.project.view;
+  delete old.project.sheet;
+  const v1 = readFile(old).project;
+  assert.equal(v1.view, 'iso');
+  assert.equal(v1.sheet, null);
+  const parts = [makeFixedPart({ place: 'center', category: 'food' }), makeFixedPart({ id: 'b', place: 'origin', category: 'cloth' }), makeFixedPart({ id: 'c', category: 'thing' })];
+  const pb = readFile(JSON.parse(JSON.stringify(partsToFile(parts)))).parts;
+  assert.deepEqual(pb.map((x) => [x.category, x.place]), [['food', 'center'], ['cloth', 'origin'], ['thing', undefined]]);
+});
+
+test('broken sheet or place is refused', async () => {
+  const { createProject: cp } = await import('../../src/core/project.js');
+  const s = cp({ id: 's', name: '시트', width: 96, height: 32, now: 'T', firstLayerId: 'L1', view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
+  const f = JSON.parse(JSON.stringify(projectToFile(s)));
+  f.project.sheet.frames = 3;
+  expectError(f, '층 데이터가 손상됐어요');
+  const g = JSON.parse(JSON.stringify(projectToFile(s)));
+  g.project.view = 'top';
+  expectError(g, '층 데이터가 손상됐어요');
+  const parts = JSON.parse(JSON.stringify(partsToFile([makeFixedPart({ place: 'middle' })])));
+  expectError(parts, '부품 데이터가 손상됐어요');
+});

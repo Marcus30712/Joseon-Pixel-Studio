@@ -3,7 +3,7 @@ import { createProject, nextProjectName, getActiveLayer, createLayer, insertLaye
 import { compositeLayers, sampleAt, paintPoints } from '../core/layers.js';
 import { createAutosaver } from '../core/autosave.js';
 import { projectToFile, partsToFile, readFile, FileFormatError } from '../core/fileformat.js';
-import { GIWA_HOUSE_PARTS } from '../parts/giwa-house.js';
+import { ALL_PARTS } from '../parts/index.js';
 import { openEditor } from './editor-screen.js';
 import { showListScreen } from './list-screen.js';
 import { openStudioDB } from './storage.js';
@@ -18,12 +18,15 @@ const E2E = new URLSearchParams(location.search).has('e2e');
 const STATUS = { saving: '저장 중…', saved: '저장됨', error: '저장 실패' };
 const MSG_SIZE = '가로와 세로는 8부터 256 사이 숫자여야 해요';
 const now = () => new Date().toISOString();
+const SHEET_FRAMES = 4;
+/** 새 작품 종류: [id, 이름, 가로, 세로] */
+const KINDS = [['iso', '쿼터뷰', 192, 192], ['icon', '아이콘 16×16', 16, 16], ['sheet', '걷기 시트 96×32', 96, 32]];
 
 const thumbOf = (raster) => fitRasterCanvas(raster, 64).toDataURL('image/png');
 
 export async function startApp(root) {
   const db = await openStudioDB();
-  const parts = new Map(GIWA_HOUSE_PARTS.map((p) => [p.id, p]));
+  const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
   if (db) for (const part of await db.listParts().catch(() => [])) parts.set(part.id, part);
   let recent = (db && (await db.getMeta('recentColors').catch(() => null))) || [];
   const memory = new Map(); // 저장공간을 못 쓸 때 이번 세션에서만 유지
@@ -106,9 +109,9 @@ export async function startApp(root) {
     return ctl;
   }
 
-  async function createAndOpen({ name, width, height }) {
+  async function createAndOpen({ name, width, height, view = 'iso', sheet = null }) {
     await closeEditor();
-    const project = createProject({ id: newId(), name, width, height, now: now(), firstLayerId: newId() });
+    const project = createProject({ id: newId(), name, width, height, now: now(), firstLayerId: newId(), view, sheet });
     return openProject(project, { fresh: true });
   }
 
@@ -127,6 +130,7 @@ export async function startApp(root) {
   }
 
   async function newProjectDialog(projects) {
+    let kind = 'iso';
     const v = await formDialog({
       title: '새 작품',
       okLabel: '만들기',
@@ -135,14 +139,33 @@ export async function startApp(root) {
         { name: 'w', label: '가로 (8~256)', type: 'number', value: 192, min: 8, max: 256 },
         { name: 'h', label: '세로 (8~256)', type: 'number', value: 192, min: 8, max: 256 },
       ],
-      extra: (inputs) => h('div', { class: 'presets' }, [128, 192, 256].map((n) => h('button', {
-        type: 'button', onclick: () => { inputs.w.value = n; inputs.h.value = n; },
-      }, `${n}×${n}`))),
+      extra: (inputs) => {
+        const set = (k, w, hh) => {
+          kind = k;
+          inputs.w.value = w;
+          inputs.h.value = hh;
+          for (const b of kinds.children) b.classList.toggle('active', b.dataset.kind === k);
+        };
+        const kinds = h('div', { class: 'presets kinds' }, KINDS.map(([k, label, w, hh]) => h('button', {
+          type: 'button', 'data-kind': k, class: k === kind ? 'active' : '', onclick: () => set(k, w, hh),
+        }, label)));
+        const sizes = h('div', { class: 'presets' }, [128, 192, 256].map((n) => h('button', {
+          type: 'button', onclick: () => set('iso', n, n),
+        }, `${n}×${n}`)));
+        return h('div', {}, kinds, sizes);
+      },
     });
     if (!v) return;
     const ok = [v.w, v.h].every((n) => Number.isInteger(n) && n >= 8 && n <= 256);
     if (!ok) { showNotice(MSG_SIZE); return; }
-    await createAndOpen({ name: v.name.trim() || nextProjectName(projects.map((p) => p.name)), width: v.w, height: v.h });
+    if (kind === 'sheet' && v.w % SHEET_FRAMES !== 0) { showNotice(`걷기 시트는 가로가 ${SHEET_FRAMES}의 배수여야 해요`); return; }
+    await createAndOpen({
+      name: v.name.trim() || nextProjectName(projects.map((p) => p.name)),
+      width: v.w,
+      height: v.h,
+      view: kind === 'iso' ? 'iso' : 'flat',
+      sheet: kind === 'sheet' ? { frameW: v.w / SHEET_FRAMES, frameH: v.h, frames: SHEET_FRAMES } : null,
+    });
   }
 
   async function openById(id) {
@@ -270,6 +293,7 @@ function exposeForTests(getCurrent, extra) {
     get editor() { return cur()?.editor; },
     project: () => cur().project,
     view: () => cur().view.getView(),
+    viewOptions: () => ({ ...cur().view.options }),
     activeLayer: () => getActiveLayer(cur().project),
     sample: (x, y) => sampleAt(cur().project, x, y),
     paintedCount: () => compositeLayers(cur().project).data.reduce((n, v) => n + (v ? 1 : 0), 0),

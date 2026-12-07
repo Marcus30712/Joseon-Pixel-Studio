@@ -11,8 +11,15 @@ import { createLayer, insertLayer } from './project.js';
  */
 export function placePart(p, part, layerId, spans) {
   const r = renderPart(part, spans);
-  const x = p.anchor.x - (r.startX + part.anchor.x);
-  const y = p.anchor.y - (r.startY + part.anchor.y);
+  let x = p.anchor.x - (r.startX + part.anchor.x);
+  let y = p.anchor.y - (r.startY + part.anchor.y);
+  if (part.place === 'center') {
+    x = Math.floor((p.width - r.raster.w) / 2);
+    y = Math.floor((p.height - r.raster.h) / 2);
+  } else if (part.place === 'origin') {
+    x = 0;
+    y = 0;
+  }
   const ref = part.kind === 'stretch'
     ? { partId: part.id, spans: r.spans, originX: x + r.startX, originY: y + r.startY, startW: part.start.w }
     : { partId: part.id };

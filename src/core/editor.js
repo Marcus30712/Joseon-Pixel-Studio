@@ -1,5 +1,5 @@
 // 편집기: 모든 편집 동작이 여기를 거친다. 화면(DOM)과 무관하다.
-import { linePoints, trimRaster } from './raster.js';
+import { linePoints, trimRaster, createRaster, stampRaster } from './raster.js';
 import { snapIsoEnd } from './iso.js';
 import {
   getActiveLayer, getLayer, createLayer, insertLayer, removeLayer, reorderLayer,
@@ -275,10 +275,17 @@ export function createEditor({
       const layer = getActiveLayer(p);
       const t = layer ? trimRaster(layer.raster) : null;
       if (!t) return null;
-      const part = {
-        id: newId(), name: String(name ?? '').trim() || '내 부품', category: 'mine', kind: 'fixed',
-        anchor: { x: 0, y: t.raster.h - 1 }, pixels: t.raster,
-      };
+      const base = { id: newId(), name: String(name ?? '').trim() || '내 부품', category: 'mine', kind: 'fixed' };
+      let part;
+      if (p.view === 'flat') {
+        // 아이콘·시트 작품: 그림판 크기 그대로 저장해 왼쪽 위(0,0)에 놓으면 같은 자리로 돌아온다
+        const pixels = createRaster(p.width, p.height);
+        stampRaster(pixels, layer.raster, layer.x, layer.y);
+        part = { ...base, place: 'origin', anchor: { x: 0, y: 0 }, pixels };
+        if (p.sheet) part.frames = p.sheet.frames;
+      } else {
+        part = { ...base, anchor: { x: 0, y: t.raster.h - 1 }, pixels: t.raster };
+      }
       parts.set(part.id, part);
       return part;
     },

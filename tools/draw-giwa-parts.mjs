@@ -4,66 +4,8 @@
 // 좌표: u = 정면 방향(오른쪽 위), v = 측면 깊이(왼쪽 위), z = 높이.
 // 화면: x = u − v, y = −(u + v)/2 − z  (2:1 쿼터뷰, 1칸 u=24 → x+24, y−12)
 // 세계 원점(0,0,0) = 집 정면·측면이 만나는 바닥 앞 모서리 = 부품 기준점.
-import { writeFileSync } from 'node:fs';
-import { COLOR } from '../src/core/palette.js';
+import { mod, newCanvas, front, side, top, toGrid, writeGridsModule } from './iso-draw.mjs';
 import { HOUSE, DIMS } from '../src/parts/house-dims.js';
-
-const CHAR = {
-  먹기와: 'K', 진회: 'k', 회: 'g', 연회: 'l', 뇌록: 'N', 석간주: 'S', 장단: 'J', 하엽: 'H',
-  백: 'W', 흑: 'X', '짙은 나무': 'D', 나무: 'M', '밝은 나무': 'B', 마루: 'R',
-  회벽: 'P', '회벽 그늘': 'p', 한지: 'h', 화강암: 'G', '돌 그늘': 'q', '짙은 돌': 'Q',
-};
-
-const S = 0.25;
-const EPS = 1e-6;
-const mod = (a, n) => ((a % n) + n) % n;
-
-function newCanvas() { return new Map(); }
-function put(cv, u, v, z, name) {
-  if (!name) return;
-  if (!(name in CHAR)) throw new Error(`no char for ${name}`);
-  const x = Math.floor(u - v + EPS);
-  const y = Math.floor(-(u + v) / 2 - z + EPS);
-  cv.set(`${x},${y}`, name);
-}
-const range = (a, b) => { const out = []; for (let t = a; t < b - EPS; t += S) out.push(t); return out; };
-
-/** 정면과 나란한 면 (v 고정): color(u, z) */
-function front(cv, v, [u0, u1], zr, color) {
-  for (const u of range(u0, u1)) {
-    const [z0, z1] = typeof zr === 'function' ? zr(u) : zr;
-    for (const z of range(z0, z1)) put(cv, u, v, z, color(u, z));
-  }
-}
-/** 측면과 나란한 면 (u 고정): color(v, z) */
-function side(cv, u, [v0, v1], zr, color) {
-  for (const v of range(v0, v1)) {
-    const [z0, z1] = typeof zr === 'function' ? zr(v) : zr;
-    for (const z of range(z0, z1)) put(cv, u, v, z, color(v, z));
-  }
-}
-/** 윗면 z = zf(u, v): color(u, v) */
-function top(cv, [u0, u1], [v0, v1], zf, color) {
-  for (const u of range(u0, u1)) for (const v of range(v0, v1)) put(cv, u, v, zf(u, v), color(u, v));
-}
-
-/** 캔버스 → { rows, origin: [x, y] } (origin = 세계 원점의 격자 좌표) */
-function toGrid(cv) {
-  if (cv.size === 0) return { rows: [], origin: [0, 0] };
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const k of cv.keys()) {
-    const [x, y] = k.split(',').map(Number);
-    minX = Math.min(minX, x); minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-  }
-  const rows = [];
-  for (let y = minY; y <= maxY; y++) {
-    let row = '';
-    for (let x = minX; x <= maxX; x++) row += cv.has(`${x},${y}`) ? CHAR[cv.get(`${x},${y}`)] : '.';
-    rows.push(row.replace(/\.+$/, ''));
-  }
-  return { rows, origin: [-minX, -minY] };
-}
 
 // ---- 치수 ----
 const { BAY, DEPTH, BASE_Z, BASE_FRONT, BASE_MARGIN, EAVE_OUT, VERGE_OUT, RIDGE_H, MARU_OUT, MARU_TOP } = DIMS;
@@ -246,27 +188,8 @@ const GRIDS = {
   daetdol: { pixels: daetdol() },
 };
 
-const KEY = Object.fromEntries(Object.entries(CHAR).map(([name, ch]) => [ch, COLOR[name]]));
-const names = Object.fromEntries(Object.entries(CHAR).map(([name, ch]) => [ch, name]));
-
-let out = '// 자동 생성 파일: node tools/draw-giwa-parts.mjs\n';
-out += '// 글자 하나 = 도트 하나, "." = 투명. origin = 세계 원점(집 바닥 앞 모서리)의 격자 좌표.\n';
-out += '// 직접 고쳐도 되지만, 생성기를 다시 돌리면 덮어써진다.\n\n';
-out += 'export const KEY = {\n';
-for (const [ch, hex] of Object.entries(KEY)) out += `  ${ch}: '${hex}', // ${names[ch]}\n`;
-out += '};\n\nexport const GRIDS = {\n';
-for (const [id, pieces] of Object.entries(GRIDS)) {
-  out += `  '${id}': {\n`;
-  for (const [piece, g] of Object.entries(pieces)) {
-    out += `    ${piece}: {\n      origin: [${g.origin[0]}, ${g.origin[1]}],\n      rows: [\n`;
-    for (const r of g.rows) out += `        '${r}',\n`;
-    out += '      ],\n    },\n';
-  }
-  out += '  },\n';
-}
-out += '};\n';
-writeFileSync(new URL('../src/parts/giwa-house-grids.js', import.meta.url), out);
-console.log('wrote src/parts/giwa-house-grids.js');
-for (const [id, pieces] of Object.entries(GRIDS)) {
-  console.log(id, Object.entries(pieces).map(([k, g]) => `${k}:${g.rows.reduce((m, r) => Math.max(m, r.length), 0)}x${g.rows.length}`).join(' '));
-}
+writeGridsModule('src/parts/giwa-house-grids.js',
+  '// 자동 생성 파일: node tools/draw-giwa-parts.mjs\n'
+  + '// 글자 하나 = 도트 하나, "." = 투명. origin = 세계 원점(집 바닥 앞 모서리)의 격자 좌표.\n'
+  + '// 직접 고쳐도 되지만, 생성기를 다시 돌리면 덮어써진다.\n\n',
+  GRIDS);

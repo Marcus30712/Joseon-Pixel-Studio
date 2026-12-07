@@ -7,8 +7,8 @@ import { compositeLayers, sampleAt, paintPoints } from '../../src/core/layers.js
 import { linePoints, getPx } from '../../src/core/raster.js';
 import { A, B, C, D, makeStretchPart, makeFixedPart } from './helpers.js';
 
-function setup({ size = 16 } = {}) {
-  const project = createProject({ id: 'p', name: '작품 1', width: size, height: size, now: 'T', firstLayerId: 'L1' });
+function setup({ size = 16, width = size, height = size, view, sheet } = {}) {
+  const project = createProject({ id: 'p', name: '작품 1', width, height, now: 'T', firstLayerId: 'L1', view, sheet });
   const parts = new Map([
     ['test-stretch', makeStretchPart()],
     ['test-fixed', makeFixedPart({ step: { dx: 24, dy: -12 } })],
@@ -251,6 +251,32 @@ test('saveActiveAsMyPart trims and registers a fixed part', () => {
   assert.deepEqual(part.anchor, { x: 0, y: 2 });
   assert.equal(getPx(part.pixels, 0, 0), A);
   assert.equal(parts.get(part.id), part);
+});
+
+test('saveActiveAsMyPart on an icon project puts the part back on the same spot', () => {
+  const { editor, project } = setup({ view: 'flat' });
+  editor.pointerDown(3, 4); editor.pointerMove(5, 4); editor.pointerUp();
+  const part = editor.saveActiveAsMyPart('점');
+  assert.equal(part.place, 'origin');
+  editor.placePart(part.id);
+  const layer = getActiveLayer(project);
+  assert.equal(layer.name, '점');
+  assert.deepEqual([layer.x, layer.y], [0, 0]);
+  assert.equal(getPx(layer.raster, 3 - layer.x, 4 - layer.y), A);
+  assert.equal(getPx(layer.raster, 5 - layer.x, 4 - layer.y), A);
+});
+
+test('saveActiveAsMyPart on a walk sheet keeps every frame in place', () => {
+  const sheet = { frameW: 24, frameH: 32, frames: 4 };
+  const { editor, project } = setup({ width: 96, height: 32, view: 'flat', sheet });
+  editor.pointerDown(30, 10); editor.pointerUp();
+  editor.pointerDown(80, 20); editor.pointerUp();
+  const part = editor.saveActiveAsMyPart('내 옷');
+  assert.equal(part.frames, 4);
+  editor.placePart(part.id);
+  const layer = getActiveLayer(project);
+  assert.equal(getPx(layer.raster, 30 - layer.x, 10 - layer.y), A);
+  assert.equal(getPx(layer.raster, 80 - layer.x, 20 - layer.y), A);
 });
 
 test('drawing tools ignore presses outside the canvas', () => {
