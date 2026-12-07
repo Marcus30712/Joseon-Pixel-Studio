@@ -15,7 +15,7 @@ async function newProjectOfKind(page, kindLabel) {
   await page.waitForFunction(() => window.__studio.editor);
 }
 
-const EXPECTED_COUNTS = { 물건: 13, 음식: 10, 의상: 9 };
+const EXPECTED_COUNTS = { 물건: 13, 음식: 10, 의상: 18 };
 
 const projectInfo = (page) => page.evaluate(() => {
   const p = window.__studio.project();
