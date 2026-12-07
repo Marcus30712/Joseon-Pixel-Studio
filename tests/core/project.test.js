@@ -76,10 +76,12 @@ test('view and sheet: defaults, sheet projects and frame rects', () => {
   assert.throws(() => createProject({ ...args, width: 90, height: 32, sheet: { frameW: 24, frameH: 32, frames: 4 } }), RangeError);
 });
 
-test('sheet dropped when size no longer matches', () => {
+test('resize re-divides a sheet into the same number of frames, or drops it', () => {
   const s = createProject({ ...args, width: 96, height: 32, view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
-  resizeCanvas(s, 96, 32);
-  assert.notEqual(s.sheet, null);
-  resizeCanvas(s, 100, 32);
+  resizeCanvas(s, 96, 40);
+  assert.deepEqual(s.sheet, { frameW: 24, frameH: 40, frames: 4 });
+  resizeCanvas(s, 128, 32);
+  assert.deepEqual(s.sheet, { frameW: 32, frameH: 32, frames: 4 });
+  resizeCanvas(s, 98, 32);
   assert.equal(s.sheet, null);
 });

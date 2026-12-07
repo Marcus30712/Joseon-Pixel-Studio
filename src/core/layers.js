@@ -60,6 +60,33 @@ export function flipLayer(layer) {
   }
 }
 
+/**
+ * 걷기 시트용 뒤집기: 그림판 x를 frameW 칸으로 나눠 칸마다 제자리에서 좌우로 뒤집는다.
+ * 통째로 뒤집으면 칸 순서까지 거꾸로 되어 걷는 순서가 뒤바뀐다.
+ */
+export function flipLayerInFrames(layer, frameW) {
+  const { w, h, data } = layer.raster;
+  const pts = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = data[y * w + x];
+      if (!v) continue;
+      const cx = layer.x + x;
+      const cell = Math.floor(cx / frameW);
+      pts.push([cell * frameW + (frameW - 1 - (cx - cell * frameW)), layer.y + y, v]);
+    }
+  }
+  layer.flipX = !layer.flipX;
+  if (pts.length === 0) return;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const [x] of pts) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+  const out = createRaster(maxX - minX + 1, h);
+  for (const [x, y, v] of pts) out.data[(y - layer.y) * out.w + (x - minX)] = v;
+  layer.raster = out;
+  layer.x = minX;
+}
+
 export function moveLayer(layer, dx, dy) {
   layer.x += dx;
   layer.y += dy;

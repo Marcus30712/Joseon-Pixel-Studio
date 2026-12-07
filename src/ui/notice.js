@@ -47,17 +47,26 @@ export function confirmDialog(message, okLabel = '확인', cancelLabel = '취소
 
 /**
  * 입력 창. fields: [{ name, label, type='text', value, min, max }]
+ * validate(values) → 틀린 이유(문자열) 또는 null. 이유가 있으면 창을 닫지 않고 창 안에 보여 준다.
  * @returns {Promise<object|null>}
  */
-export function formDialog({ title, fields, okLabel = '확인', cancelLabel = '취소', extra = null }) {
+export function formDialog({ title, fields, okLabel = '확인', cancelLabel = '취소', extra = null, validate = null }) {
   return modal((box, done) => {
     const inputs = {};
+    const error = h('p', { class: 'form-error', role: 'alert', hidden: true });
     const form = h('form', {
       class: 'dialog-form',
+      novalidate: true,
       onsubmit: (e) => {
         e.preventDefault();
         const out = {};
         for (const f of fields) out[f.name] = f.type === 'number' ? Number(inputs[f.name].value) : inputs[f.name].value;
+        const why = validate ? validate(out) : null;
+        if (why) {
+          error.textContent = why;
+          error.hidden = false;
+          return;
+        }
         done(out);
       },
     });
@@ -70,7 +79,7 @@ export function formDialog({ title, fields, okLabel = '확인', cancelLabel = '�
       });
       form.append(h('label', { class: 'field' }, h('span', {}, f.label), inputs[f.name]));
     }
-    form.append(h('div', { class: 'dialog-buttons' },
+    form.append(error, h('div', { class: 'dialog-buttons' },
       h('button', { type: 'button', onclick: () => done(null) }, cancelLabel),
       h('button', { type: 'submit', class: 'primary' }, okLabel)));
     box.append(form);
