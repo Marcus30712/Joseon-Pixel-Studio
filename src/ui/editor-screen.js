@@ -15,10 +15,11 @@ import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
 import { exportPng } from './export-png.js';
+import { exportGif } from './export-gif.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.3.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -280,6 +281,33 @@ export function openEditor(root, project, hooks) {
     });
   }
 
+  function openGifExport() {
+    if (!project.sheet) return;
+    openSheet('GIF 내보내기', (body, api) => {
+      const { frameW, frameH, frames } = project.sheet;
+      const size = h('p', { class: 'muted' }, `${frameW * exportScale} × ${frameH * exportScale} 도트 · ${frames}칸 · 1초 8장 반복 · 투명 배경`);
+      const scales = h('div', { class: 'scales' }, [1, 2, 4, 8].map((s) => h('button', {
+        type: 'button', 'data-scale': s, class: s === exportScale ? 'active' : '',
+        onclick: () => { exportScale = s; api.refresh(); },
+      }, `${s}배`)));
+      body.append(
+        h('h3', {}, '배율'), scales, size,
+        h('p', { class: 'muted' }, '걷는 모습을 보여 줄 때 쓰세요. Godot에는 PNG 시트가 맞아요.'),
+        h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-gif', onclick: async () => {
+          let out;
+          try {
+            out = exportGif(project, editor.composite(), exportScale);
+          } catch (e) {
+            showNotice(e && e.message ? e.message : 'GIF를 만들지 못했어요');
+            return;
+          }
+          await deliverFile(out.blob, out.fileName);
+          api.close();
+          showNotice(`${out.fileName} 저장`);
+        } }, 'GIF 저장'));
+    });
+  }
+
   titleBtn.addEventListener('click', async () => {
     const v = await formDialog({ title: '작품 이름', fields: [{ name: 'name', label: '이름', value: project.name }] });
     if (v && v.name.trim()) {
@@ -370,6 +398,7 @@ export function openEditor(root, project, hooks) {
     setStatus(text) { status.textContent = text; status.dataset.state = text; },
     refreshParts() { renderThumbs(); },
     openExport,
+    openGifExport,
     close() {
       closeSheet();
       sheetPreview.dispose();

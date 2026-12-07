@@ -25,3 +25,42 @@ export function exportFileName(name, w, h, scale) {
   const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '작품';
   return `${safe}-${w}x${h}-${scale}x.png`;
 }
+
+/** 정수 배 확대 (보간 없음). 도트 값 그대로 */
+export function scaleRaster(raster, scale) {
+  const w = raster.w * scale;
+  const h = raster.h * scale;
+  const data = new Uint32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.floor(y / scale) * raster.w;
+    for (let x = 0; x < w; x++) data[y * w + x] = raster.data[sy + Math.floor(x / scale)];
+  }
+  return { w, h, data };
+}
+
+/** 걷기 시트 그림을 칸별로 잘라 배율만큼 키운다 */
+export function sheetFrames(project, raster, scale) {
+  const { frameW, frameH, frames } = project.sheet;
+  const out = [];
+  for (let i = 0; i < frames; i++) {
+    const cell = { w: frameW, h: frameH, data: new Uint32Array(frameW * frameH) };
+    for (let y = 0; y < frameH && y < raster.h; y++) {
+      for (let x = 0; x < frameW; x++) {
+        const sx = i * frameW + x;
+        if (sx < raster.w) cell.data[y * frameW + x] = raster.data[y * raster.w + sx];
+      }
+    }
+    out.push(scaleRaster(cell, scale));
+  }
+  return out;
+}
+
+/** 1초 8장 = 칸마다 12.5/100초 → 12와 13을 번갈아 */
+export function walkGifDelays(n) {
+  return Array.from({ length: n }, (_, i) => (i % 2 ? 13 : 12));
+}
+
+export function gifFileName(name, frameW, frameH, scale) {
+  const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '작품';
+  return `${safe}-walk-${frameW}x${frameH}-${scale}x.gif`;
+}
