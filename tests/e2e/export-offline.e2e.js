@@ -168,3 +168,25 @@ test('turntable GIF: a placed thing spins in 8 frames; long walls have no button
   assert.equal(gif.loop, Infinity);
   await ctx.close();
 });
+
+test('new things (v0.7.0): 소달구지 picked from the 물건 tab spins in 8 frames too', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  await page.locator('.parts-tabs button', { hasText: '물건' }).click();
+  await page.locator('.parts-thumbs button[title="소달구지"]').click();
+  assert.ok(await page.evaluate(() => window.__studio.paintedCount()) > 300);
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="turn-gif"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-turn-gif"]').click(),
+  ]);
+  const m = download.suggestedFilename().match(/^소달구지-turn-(\d+)x(\d+)-(\d+)x\.gif$/);
+  assert.ok(m, download.suggestedFilename());
+  const s = Number(m[3]);
+  const gif = await decodeGifInPage(page, await download.path(), s, [[0, 0]]);
+  assert.deepEqual([gif.frames, gif.w, gif.h], [8, Number(m[1]) * s, Number(m[2]) * s]);
+  await ctx.close();
+});
