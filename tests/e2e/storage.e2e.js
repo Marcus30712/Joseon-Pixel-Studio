@@ -133,6 +133,27 @@ test('hiding the page saves right away', async () => {
   await ctx.close();
 });
 
+test('leaving while saves fail keeps the work for this session', async () => {
+  const ctx = await browser.newContext(PHONE);
+  await ctx.addInitScript(() => {
+    const orig = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function put(...args) {
+      if (this.name === 'projects') throw new DOMException('full', 'QuotaExceededError');
+      return orig.apply(this, args);
+    };
+  });
+  const page = await openApp(ctx, server.url);
+  await newProjectFromList(page);
+  await drawDot(page, 33, 44);
+  await page.locator('.save-status', { hasText: '저장 실패' }).waitFor();
+  await back(page);
+  assert.equal(await cards(page).count(), 1);
+  await cards(page).first().locator('button.open').tap();
+  await page.waitForFunction(() => window.__studio.editor);
+  assert.notEqual(await sample(page, 33, 44), 0);
+  await ctx.close();
+});
+
 test('works without indexedDB', async () => {
   const ctx = await browser.newContext(PHONE);
   await ctx.addInitScript(() => {

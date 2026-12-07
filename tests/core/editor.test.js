@@ -154,6 +154,30 @@ test('move tool drag is one undo unit', () => {
   assert.equal(sampleAt(project, 5, 5), A);
 });
 
+test('fill and picker wait for the finger to lift; a cancel drops them', () => {
+  const { project, editor } = setup();
+  editor.pointerDown(1, 1); editor.pointerMove(4, 1); editor.pointerUp();
+  editor.setColor(C);
+  editor.setTool('fill');
+  editor.pointerDown(2, 1);
+  editor.cancelPointer();
+  assert.deepEqual(row(project, 1, 1, 4), [A, A, A, A]);
+  editor.pointerDown(2, 1);
+  assert.deepEqual(row(project, 1, 1, 4), [A, A, A, A]);
+  editor.pointerUp();
+  assert.deepEqual(row(project, 1, 1, 4), [C, C, C, C]);
+  editor.setColor(B);
+  editor.setTool('picker');
+  editor.pointerDown(2, 1);
+  editor.cancelPointer();
+  assert.equal(editor.state.color, B);
+  assert.equal(editor.state.tool, 'picker');
+  editor.pointerDown(2, 1);
+  editor.pointerUp();
+  assert.equal(editor.state.color, C);
+  assert.equal(editor.state.tool, 'fill');
+});
+
 test('fill is one undo unit', () => {
   const { project, editor } = setup();
   editor.pointerDown(1, 1); editor.pointerMove(4, 1); editor.pointerUp();

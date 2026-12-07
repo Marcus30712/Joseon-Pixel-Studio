@@ -32,22 +32,33 @@ export async function startApp(root) {
   let warned = false;
 
   // ---- 저장소 ----
+  // memory: 저장공간이 없거나 저장에 실패한 작품의 최신본. 저장소보다 먼저 쓴다.
+  const keepInMemory = (p, thumb) =>
+    memory.set(p.id, { id: p.id, name: p.name, updatedAt: p.updatedAt, thumb, project: structuredClone(p) });
   async function listSummaries() {
-    if (db) return db.listProjects();
-    return [...memory.values()].map(({ id, name, updatedAt, thumb }) => ({ id, name, updatedAt, thumb }))
-      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    const byId = new Map();
+    if (db) for (const s of await db.listProjects()) byId.set(s.id, s);
+    for (const { id, name, updatedAt, thumb } of memory.values()) byId.set(id, { id, name, updatedAt, thumb });
+    return [...byId.values()].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   }
   async function getProject(id) {
-    if (db) return db.getProject(id);
     const rec = memory.get(id);
-    return rec ? structuredClone(rec.project) : null;
+    if (rec) return structuredClone(rec.project);
+    return db ? db.getProject(id) : null;
   }
   async function storeProject(p, thumb) {
-    if (db) { await db.putProject(p, thumb); return; }
-    memory.set(p.id, { id: p.id, name: p.name, updatedAt: p.updatedAt, thumb, project: structuredClone(p) });
+    if (!db) { keepInMemory(p, thumb); return; }
+    try {
+      await db.putProject(p, thumb);
+      memory.delete(p.id);
+    } catch (e) {
+      keepInMemory(p, thumb); // 저장 실패: 이번 세션에서는 그리던 내용을 잃지 않게
+      throw e;
+    }
   }
   async function removeProject(id) {
-    if (db) await db.deleteProject(id); else memory.delete(id);
+    memory.delete(id);
+    if (db) await db.deleteProject(id);
   }
 
   // ---- 편집 화면 ----

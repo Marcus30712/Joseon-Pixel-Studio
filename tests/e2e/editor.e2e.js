@@ -52,6 +52,27 @@ test('phone: one-finger drag draws a continuous line, pinch zooms without drawin
   await ctx.close();
 });
 
+test('phone: pinching with fill selected does not fill', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await openApp(ctx, server.url);
+  await openNewProject(page);
+  await page.locator('.parts-tabs button', { hasText: '지붕' }).tap();
+  await page.locator('.parts-thumbs button[title="맞배 기와지붕"]').tap();
+  await page.locator('.tools button[data-tool="fill"]').tap();
+  const checksum = () => page.evaluate(() => {
+    const p = window.__studio.project();
+    let sum = 0;
+    for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) sum = (sum * 31 + window.__studio.sample(x, y)) >>> 0;
+    return sum;
+  });
+  const before = await checksum();
+  const anchor = await page.evaluate(() => window.__studio.project().anchor);
+  const c = await dotToClient(page, anchor.x + 30, anchor.y - 70);
+  await pinch(page, { x: c.x + 20, y: c.y }, 40, 160); // first finger lands on the roof
+  assert.equal(await checksum(), before);
+  await ctx.close();
+});
+
 test('phone: place the roof part and widen it in the layer sheet', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);

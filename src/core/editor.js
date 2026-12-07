@@ -49,8 +49,17 @@ export function createEditor({
     if (!op) return;
     const cur = op;
     op = null;
+    if (cur.kind === 'picker') {
+      const px = sampleAt(p, cur.start[0], cur.start[1]);
+      if (px) setColor(px);
+      else onNotice(NOTICE_TRANSPARENT);
+      state.tool = prevTool;
+      onChange('state');
+      return;
+    }
     const layer = getLayer(p, cur.layerId);
     if (!layer) return;
+    if (cur.kind === 'fill') cur.changed = fillAt(layer, cur.start[0], cur.start[1], state.color);
     if (cur.kind === 'line') {
       const pts = linePoints(cur.start[0], cur.start[1], cur.end[0], cur.end[1]);
       cur.changed = paintPoints(layer, pts, state.color, p.width, p.height, state.brush);
@@ -72,13 +81,10 @@ export function createEditor({
 
     pointerDown(x, y) {
       if (op) return;
+      // 스포이드·채우기는 손가락을 뗄 때 실행한다 (두 번째 손가락이 닿으면 취소되도록)
       if (state.tool === 'picker') {
         if (!inCanvas(x, y)) return;
-        const px = sampleAt(p, x, y);
-        if (px) setColor(px);
-        else onNotice(NOTICE_TRANSPARENT);
-        state.tool = prevTool;
-        onChange('state');
+        op = { kind: 'picker', layerId: null, before: null, start: [x, y] };
         return;
       }
       if (!DRAW_TOOLS.has(state.tool) || !inCanvas(x, y)) return;
@@ -87,7 +93,7 @@ export function createEditor({
       if (!layer.visible) { onNotice(NOTICE_HIDDEN); return; }
       const before = snapshot(p, [layer.id]);
       if (state.tool === 'fill') {
-        if (fillAt(layer, x, y, state.color)) commit(before, [layer.id]);
+        op = { kind: 'fill', layerId: layer.id, before, start: [x, y] };
         return;
       }
       op = { kind: state.tool === 'line' ? 'line' : state.tool === 'move' ? 'move' : 'stroke',
@@ -137,7 +143,7 @@ export function createEditor({
     /** 두 번째 손가락 등: 획 시작 전으로 되돌리고 기록하지 않는다. */
     cancelPointer() {
       if (!op) return;
-      restoreSnap(p, op.before);
+      if (op.before) restoreSnap(p, op.before);
       op = null;
       compositor.invalidate('all');
       onChange('pixels');
