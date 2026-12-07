@@ -1,0 +1,11 @@
+{
+  "name": "joseon-pixel-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "조선 픽셀 스튜디오 — 조선 기와집 부품을 조립해 도트 에셋을 만드는 웹 공방",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/core/**/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.e2e.js\""
+  }
+}
