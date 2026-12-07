@@ -17,11 +17,11 @@ import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
 import { exportPng } from './export-png.js';
 import { exportGif, exportTurnGif } from './export-gif.js';
-import { turntableFor } from '../parts/turntable-models.js';
+import { turntableFor, hasTurntable } from '../parts/turntable-models.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -238,7 +238,7 @@ export function openEditor(root, project, hooks) {
           h('output', {}, String(active.part.spans)),
           h('button', { type: 'button', 'data-action': 'spans-plus', 'aria-label': '칸 늘리기', onclick: () => changeSpans(1) }, '+')));
       }
-      if (active?.part && turntableFor(active.part.partId)) {
+      if (active?.part && hasTurntable(active.part.partId)) {
         controls.append(h('button', { type: 'button', 'data-action': 'turn-gif', onclick: () => openTurnExport(active) }, '돌리기 GIF'));
       }
       controls.append(

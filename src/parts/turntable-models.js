@@ -1,18 +1,11 @@
-// 물건 턴테이블 모형 11개. 쿼터뷰 부품(things.js)과 같은 치수·색으로 겉면 전체를 다시 쌓았다.
+// 물건 턴테이블 모형. 처음 11개는 쿼터뷰 부품(things.js)과 같은 치수·색으로 겉면 전체를 다시 쌓았다.
 // 돌담·싸리 울타리처럼 길게 늘어나는 부품은 돌리지 않는다.
 import { renderTurntable } from '../core/turntable.js';
-
-const TAU = Math.PI * 2;
-const mod = (a, n) => ((a % n) + n) % n;
-const hash = (a, b = 0) => mod(Math.floor(a) * 73 + Math.floor(b) * 151 + 17, 97);
-
-function jarProfile({ r0, rMax, zMax, rNeck, h }) {
-  return (z) => {
-    if (z < zMax) return r0 + (rMax - r0) * Math.sin((z / zMax) * (Math.PI / 2));
-    if (z < h - 1) return rNeck + (rMax - rNeck) * Math.cos(((z - zMax) / (h - 1 - zMax)) * (Math.PI / 2));
-    return rNeck + 0.6;
-  };
-}
+import { TAU, mod, hash, jarProfile } from './models/kit.js';
+import { GUARD_MODELS } from './models/guard.js';
+import { FARM_MODELS } from './models/farm.js';
+import { KITCHEN_MODELS } from './models/kitchen.js';
+import { STUDY_MODELS } from './models/study.js';
 
 /** id → { center, build(m) } */
 export const TURNTABLE_MODELS = {
@@ -162,6 +155,12 @@ export const TURNTABLE_MODELS = {
     },
   },
 };
+
+// v0.7.0 새 물건 4묶음: 처음부터 모형으로 만들고, 놓는 그림은 0번 장을 쓴다 (more-things.js)
+Object.assign(TURNTABLE_MODELS, GUARD_MODELS, FARM_MODELS, KITCHEN_MODELS, STUDY_MODELS);
+
+/** 모형이 있는지만 (그리지 않는다) */
+export const hasTurntable = (id) => Object.hasOwn(TURNTABLE_MODELS, id ?? '');
 
 const cache = new Map();
 /** 부품 id의 8장 턴테이블 (모형이 없으면 null). 한 번 그리면 기억해 둔다 */

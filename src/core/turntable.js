@@ -35,6 +35,11 @@ const LADDER = {
   백: ['백', '백', '회벽 그늘'],
   한지: ['백', '한지', '회벽 그늘'],
   흙벽: ['마루', '흙벽', '밝은 나무'],
+  양록: ['양록', '양록', '뇌록'],
+  하엽: ['양록', '하엽', '뇌록'],
+  뇌록: ['양록', '뇌록', '먹기와'],
+  회벽: ['백', '회벽', '회벽 그늘'],
+  '회벽 그늘': ['회벽', '회벽 그늘', '돌 그늘'],
 };
 // 빛: 화면 오른쪽 앞·위 (건물 정면이 밝고 옆면이 그늘인 것과 같은 쪽)
 const L = (() => { const v = [0.3, -1, 1.2]; const n = Math.hypot(...v); return v.map((x) => x / n); })();
@@ -92,8 +97,44 @@ export function createModel() {
         add(u1, a, z, 1, 0, 0, col(color, 'u1', a, z));
       }
     },
-    /** 막대: p0→p1, 반지름 r */
-    rod(p0, p1, r, color) {
+    /** 타원체(공·몸통): 가운데 (cu, cv, cz), 반지름 ru·rv·rz. color(nu, nv, nz) — 바깥쪽 방향 */
+    ellipsoid(cu, cv, cz, ru, rv, rz, color) {
+      const big = Math.max(ru, rv, rz);
+      const rows = Math.max(6, Math.ceil((Math.PI * big) / (STEP * 0.8)));
+      for (let i = 0; i <= rows; i++) {
+        const lat = -Math.PI / 2 + (Math.PI * i) / rows;
+        const cl = Math.cos(lat);
+        const sl = Math.sin(lat);
+        const ring = Math.max(8, Math.ceil((2 * Math.PI * Math.max(ru, rv) * cl) / (STEP * 0.8)));
+        for (let j = 0; j < ring; j++) {
+          const phi = (2 * Math.PI * j) / ring;
+          const x = cl * Math.cos(phi);
+          const y = cl * Math.sin(phi);
+          let n = [x / ru, y / rv, sl / rz];
+          const nl = Math.hypot(...n);
+          n = n.map((k) => k / nl);
+          add(cu + x * ru, cv + y * rv, cz + sl * rz, n[0], n[1], n[2], col(color, n[0], n[1], n[2]));
+        }
+      }
+    },
+    /** 세운 얇은 판(병풍 한 폭): 바닥 위 p0 → p1, 높이 z0~z1. 앞뒤 두 면을 칠한다.
+     *  color(side, a, z) — side 'a'는 p0→p1의 오른쪽 면, 'b'는 반대쪽 면, a는 p0에서 잰 거리 */
+    panel(p0, p1, z0, z1, color) {
+      const du = p1[0] - p0[0];
+      const dv = p1[1] - p0[1];
+      const len = Math.hypot(du, dv) || 1;
+      const [nu, nv] = [dv / len, -du / len];
+      for (let a = 0; a <= len + 1e-6; a += STEP) {
+        const u = p0[0] + (du * a) / len;
+        const v = p0[1] + (dv * a) / len;
+        for (let z = z0; z < z1 - 1e-6; z += STEP) {
+          add(u, v, z, nu, nv, 0, col(color, 'a', a, z));
+          add(u, v, z, -nu, -nv, 0, col(color, 'b', a, z));
+        }
+      }
+    },
+    /** 막대: p0→p1, 반지름 r. cap이 있으면 두 끝을 둥근 판으로 막는다: cap(d, phi) */
+    rod(p0, p1, r, color, { cap } = {}) {
       const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
       const len = Math.hypot(...d) || 1;
       const a = d.map((x) => x / len);
@@ -110,6 +151,17 @@ export function createModel() {
           add(p0[0] + a[0] * t + n[0] * r, p0[1] + a[1] * t + n[1] * r, p0[2] + a[2] * t + n[2] * r, n[0], n[1], n[2], col(color, t / len));
         }
       }
+      if (!cap) return;
+      for (const [p, sign] of [[p0, -1], [p1, 1]]) {
+        for (let d = 0; d <= r + 1e-6; d += STEP / 2) {
+          const n = Math.max(1, Math.ceil((2 * Math.PI * d) / (STEP * 0.6)));
+          for (let i = 0; i < n; i++) {
+            const phi = (2 * Math.PI * i) / n;
+            const o = [0, 1, 2].map((k) => b[k] * Math.cos(phi) * d + c[k] * Math.sin(phi) * d);
+            add(p[0] + o[0], p[1] + o[1], p[2] + o[2], a[0] * sign, a[1] * sign, a[2] * sign, col(cap, d, phi));
+          }
+        }
+      }
     },
   };
   return m;
@@ -118,7 +170,7 @@ export function createModel() {
 /**
  * @param {(m) => void} build 모형 만드는 함수
  * @param {{ center: [number, number], frames?: number }} opts center = 도는 축(바닥 위 u, v)
- * @returns {{ frameW, frameH, frames: Array<{w,h,data}> }}
+ * @returns {{ frameW, frameH, frames: Array<{w,h,data}>, origin: {x, y} }} origin = 세계 원점(바닥 앞 모서리)이 0번 장에서 놓인 자리
  */
 export function renderTurntable(build, { center, frames = TURN_FRAMES }) {
   const m = createModel();
@@ -164,5 +216,5 @@ export function renderTurntable(build, { center, frames = TURN_FRAMES }) {
     }
     return r;
   });
-  return { frameW, frameH, frames: out };
+  return { frameW, frameH, frames: out, origin: { x: -minX, y: -minY } };
 }
