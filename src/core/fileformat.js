@@ -1,6 +1,6 @@
 // 작품·부품 파일(JSON) 만들기와 읽기·검사
 import { parseHex, pxToHex } from './color.js';
-import { MIN_SIZE, MAX_SIZE } from './project.js';
+import { MIN_SIZE, MAX_SIZE, VIEWS, sheetFits } from './project.js';
 
 export const APP_ID = 'JoseonPixelStudio';
 export const FILE_VERSION = 1;
@@ -12,7 +12,8 @@ export const MSG_LAYER = '층 데이터가 손상됐어요';
 export const MSG_COLOR = '색 형식이 잘못됐어요';
 export const MSG_PART = '부품 데이터가 손상됐어요';
 
-const CATEGORIES = new Set(['roof', 'wall', 'opening', 'base', 'etc', 'mine']);
+const CATEGORIES = new Set(['roof', 'wall', 'opening', 'base', 'thing', 'food', 'cloth', 'etc', 'mine']);
+const PLACES = new Set(['anchor', 'center', 'origin']);
 
 export class FileFormatError extends Error {
   constructor(message) {
@@ -51,6 +52,7 @@ export function projectToFile(p) {
     project: {
       id: p.id, name: p.name, width: p.width, height: p.height,
       anchor: { ...p.anchor }, activeLayerId: p.activeLayerId,
+      view: p.view || 'iso', sheet: p.sheet ? { ...p.sheet } : null,
       createdAt: p.createdAt, updatedAt: p.updatedAt,
       layers: p.layers.map((l) => ({
         id: l.id, name: l.name, visible: l.visible, x: l.x, y: l.y,
@@ -64,6 +66,7 @@ export function projectToFile(p) {
 function partToEntry(part) {
   const e = { id: part.id, name: part.name, category: part.category, kind: part.kind, anchor: { ...part.anchor } };
   if (part.step) e.step = { ...part.step };
+  if (part.place) e.place = part.place;
   if (part.kind === 'stretch') {
     Object.assign(e, {
       start: encodeRaster(part.start), middle: encodeRaster(part.middle), end: encodeRaster(part.end),
@@ -110,6 +113,11 @@ function readProject(obj) {
       edited: l.edited === true,
     };
   });
+  const view = obj.view === undefined ? 'iso' : obj.view;
+  if (!VIEWS.includes(view)) fail(MSG_LAYER);
+  const sheet = obj.sheet === undefined || obj.sheet === null ? null
+    : isObj(obj.sheet) ? { frameW: obj.sheet.frameW, frameH: obj.sheet.frameH, frames: obj.sheet.frames } : fail(MSG_LAYER);
+  if (!sheetFits(sheet, width, height)) fail(MSG_LAYER);
   const anchor = isPoint(obj.anchor)
     ? { x: Math.min(width - 1, Math.max(0, obj.anchor.x)), y: Math.min(height - 1, Math.max(0, obj.anchor.y)) }
     : { x: Math.round(width * 0.3), y: Math.round(height * 0.85) };
@@ -121,6 +129,8 @@ function readProject(obj) {
     anchor,
     layers,
     activeLayerId: ids.has(obj.activeLayerId) ? obj.activeLayerId : layers[0].id,
+    view,
+    sheet,
     createdAt: typeof obj.createdAt === 'string' ? obj.createdAt : '',
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : '',
   };
@@ -133,6 +143,10 @@ function readPart(e) {
   if (e.step !== undefined) {
     if (!isObj(e.step) || !isInt(e.step.dx) || !isInt(e.step.dy)) fail(MSG_PART);
     part.step = { dx: e.step.dx, dy: e.step.dy };
+  }
+  if (e.place !== undefined) {
+    if (!PLACES.has(e.place)) fail(MSG_PART);
+    part.place = e.place;
   }
   if (e.kind === 'fixed') {
     part.pixels = decodeRaster(e.pixels, MSG_PART);

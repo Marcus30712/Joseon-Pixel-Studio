@@ -114,3 +114,14 @@ test('restoreSnap alone reverts without history', () => {
   restoreSnap(p, before);
   assert.equal(sampleAt(p, 4, 4), 0);
 });
+
+test('undo canvas resize restores a dropped sheet', () => {
+  const p = createProject({ id: 'p', name: 's', width: 96, height: 32, now: 'T', firstLayerId: 'L1', view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
+  const h = createHistory();
+  const before = snapshot(p, []);
+  resizeCanvas(p, 100, 32);
+  h.record(before, snapshot(p, []));
+  assert.equal(p.sheet, null);
+  h.undo(p);
+  assert.deepEqual(p.sheet, { frameW: 24, frameH: 32, frames: 4 });
+});

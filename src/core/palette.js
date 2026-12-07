@@ -1,4 +1,4 @@
-// 조선 팔레트 (30색). 시작 부품 세트는 이 색만 쓴다.
+// 조선 팔레트 (32색). 시작 부품 세트는 이 색만 쓴다.
 export const JOSEON_PALETTE = [
   // 기와
   { hex: '#2B2D33', name: '먹기와', group: '기와' },
@@ -37,9 +37,12 @@ export const JOSEON_PALETTE = [
   { hex: '#A7A39A', name: '화강암', group: '돌' },
   { hex: '#7E7A72', name: '돌 그늘', group: '돌' },
   { hex: '#5C5953', name: '짙은 돌', group: '돌' },
+  // 사람
+  { hex: '#E8B98A', name: '살빛', group: '사람' },
+  { hex: '#C48E63', name: '살빛 그늘', group: '사람' },
 ];
 
-export const PALETTE_GROUPS = ['기와', '단청', '오방색', '목재', '벽·한지', '초가', '돌'];
+export const PALETTE_GROUPS = ['기와', '단청', '오방색', '목재', '벽·한지', '초가', '돌', '사람'];
 
 /** 이름 → hex (부품 그리기용) */
 export const COLOR = Object.fromEntries(JOSEON_PALETTE.map((c) => [c.name, c.hex]));

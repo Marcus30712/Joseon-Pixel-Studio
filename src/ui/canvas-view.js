@@ -111,6 +111,18 @@ export function createCanvasView(canvas, { getProject, getComposite, getOverlay 
       ctx.stroke();
     }
 
+    // 시트 칸 경계선
+    if (p.sheet) {
+      ctx.strokeStyle = 'rgba(255,210,120,0.55)';
+      ctx.lineWidth = Math.max(1, Math.round(dpr()));
+      ctx.beginPath();
+      for (let i = 1; i < p.sheet.frames; i++) {
+        const x = Math.round(ox + i * p.sheet.frameW * zoom) + 0.5;
+        ctx.moveTo(x, oy); ctx.lineTo(x, oy + H);
+      }
+      ctx.stroke();
+    }
+
     // 2:1 쿼터뷰 보조선 (기준점을 지나고 12도트 간격)
     if (opts.guide) {
       const a = p.anchor;
@@ -128,7 +140,12 @@ export function createCanvasView(canvas, { getProject, getComposite, getOverlay 
           ctx.stroke();
         }
       }
-      // 기준점 +
+    }
+    // 기준점 + (쿼터뷰 작품에서만)
+    if (opts.guide && p.view !== 'flat') {
+      const a = p.anchor;
+      const ax = ox + (a.x + 0.5) * zoom;
+      const ay = oy + (a.y + 0.5) * zoom;
       const s = Math.max(6, zoom * 1.5);
       ctx.strokeStyle = 'rgba(255,210,120,0.9)';
       ctx.lineWidth = Math.max(1, Math.round(dpr()));

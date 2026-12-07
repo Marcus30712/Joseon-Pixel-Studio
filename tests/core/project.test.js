@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  sheetFrameRect,
   createProject, createLayer, getLayer, getActiveLayer, insertLayer, removeLayer,
   reorderLayer, setLayerVisible, resizeCanvas, nextProjectName, nextLayerName,
 } from '../../src/core/project.js';
@@ -63,4 +64,22 @@ test('nextProjectName and nextLayerName fill the first gap', () => {
   assert.equal(nextProjectName([]), '작품 1');
   const p = createProject(args);
   assert.equal(nextLayerName(p), '층 2');
+});
+
+test('view and sheet: defaults, sheet projects and frame rects', () => {
+  const p = createProject(args);
+  assert.equal(p.view, 'iso');
+  assert.equal(p.sheet, null);
+  const s = createProject({ ...args, width: 96, height: 32, view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
+  assert.equal(s.view, 'flat');
+  assert.deepEqual(sheetFrameRect(s, 2), { x: 48, y: 0, w: 24, h: 32 });
+  assert.throws(() => createProject({ ...args, width: 90, height: 32, sheet: { frameW: 24, frameH: 32, frames: 4 } }), RangeError);
+});
+
+test('sheet dropped when size no longer matches', () => {
+  const s = createProject({ ...args, width: 96, height: 32, view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 } });
+  resizeCanvas(s, 96, 32);
+  assert.notEqual(s.sheet, null);
+  resizeCanvas(s, 100, 32);
+  assert.equal(s.sheet, null);
 });

@@ -16,8 +16,19 @@ export function createLayer({ id, name, raster = createRaster(0, 0), x = 0, y = 
   return { id, name, visible: true, x, y, raster, flipX: false, part, edited: false };
 }
 
-export function createProject({ id, name, width, height, now, firstLayerId }) {
+export const VIEWS = ['iso', 'flat'];
+
+/** 시트: 가로로 frames칸, 칸 크기 frameW×frameH. 그림판 크기와 정확히 맞아야 한다. */
+export function sheetFits(sheet, width, height) {
+  if (sheet === null) return true;
+  return !!sheet && [sheet.frameW, sheet.frameH, sheet.frames].every((v) => Number.isInteger(v) && v >= 1)
+    && sheet.frameW * sheet.frames === width && sheet.frameH === height;
+}
+
+export function createProject({ id, name, width, height, now, firstLayerId, view = 'iso', sheet = null }) {
   checkSize(width, height);
+  if (!VIEWS.includes(view)) throw new RangeError(`보기 방식이 잘못됐어요: ${view}`);
+  if (!sheetFits(sheet, width, height)) throw new RangeError('시트 칸 크기가 그림판과 맞지 않아요');
   return {
     id,
     name,
@@ -26,6 +37,8 @@ export function createProject({ id, name, width, height, now, firstLayerId }) {
     anchor: { x: Math.round(width * 0.3), y: Math.round(height * 0.85) },
     layers: [createLayer({ id: firstLayerId, name: '층 1' })],
     activeLayerId: firstLayerId,
+    view,
+    sheet: sheet ? { ...sheet } : null,
     createdAt: now,
     updatedAt: now,
   };
@@ -81,6 +94,13 @@ export function resizeCanvas(p, w, h) {
     x: Math.min(w - 1, Math.max(0, p.anchor.x)),
     y: Math.min(h - 1, Math.max(0, p.anchor.y)),
   };
+  if (p.sheet && !sheetFits(p.sheet, w, h)) p.sheet = null;
+}
+
+/** i번째 칸(0부터)의 그림판 위 사각형. */
+export function sheetFrameRect(p, i) {
+  const { frameW, frameH } = p.sheet;
+  return { x: i * frameW, y: 0, w: frameW, h: frameH };
 }
 
 function firstFree(prefix, names) {

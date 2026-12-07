@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { renderPart, clampSpans } from '../../src/core/stretch.js';
 import { rasterFromGrid, getPx, setPx } from '../../src/core/raster.js';
 import { parseHex } from '../../src/core/color.js';
+import { makeFixedPart } from './helpers.js';
 
 const A = parseHex('#AA0000');
 const B = parseHex('#00BB00');
@@ -67,4 +68,15 @@ test('fixed part returns an independent copy', () => {
   assert.deepEqual([r.startX, r.startY, r.spans], [0, 0, null]);
   setPx(r.raster, 0, 0, C);
   assert.equal(getPx(pixels, 0, 0), A);
+});
+
+test('part thumbnails show only the first frame of a walk sheet, trimmed', async () => {
+  const { partThumbRaster } = await import('../../src/core/stretch.js');
+  const { CLOTH_PARTS } = await import('../../src/parts/clothing.js');
+  const r = partThumbRaster(CLOTH_PARTS[0]);
+  assert.ok(r.w <= 24 && r.h <= 32 && r.w >= 10, `${r.w}x${r.h}`);
+  const gat = partThumbRaster(CLOTH_PARTS.find((p) => p.id === 'gat'));
+  assert.ok(gat.h < 20 && gat.w <= 24, `hat thumbnail is cropped to the hat: ${gat.w}x${gat.h}`);
+  const fixed = makeFixedPart();
+  assert.deepEqual(partThumbRaster(fixed), renderPart(fixed).raster);
 });

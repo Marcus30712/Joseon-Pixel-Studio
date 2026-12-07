@@ -9,11 +9,14 @@ test('palette has 30~34 valid, unique colors', () => {
   assert.equal(new Set(JOSEON_PALETTE.map((c) => c.name)).size, JOSEON_PALETTE.length);
 });
 
-test('palette groups are exactly the seven Joseon groups', () => {
+test('palette groups are the seven Joseon groups plus 사람', () => {
   assert.deepEqual(
     [...new Set(JOSEON_PALETTE.map((c) => c.group))].sort(),
-    ['기와', '단청', '돌', '목재', '벽·한지', '오방색', '초가'].sort(),
+    ['기와', '단청', '돌', '목재', '벽·한지', '오방색', '초가', '사람'].sort(),
   );
+  assert.equal(JOSEON_PALETTE.length, 32);
+  const names = new Set(JOSEON_PALETTE.map((c) => c.name));
+  assert.ok(names.has('살빛') && names.has('살빛 그늘'));
 });
 
 test('palette includes the named dancheong and obangsaek colors', () => {

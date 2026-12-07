@@ -1,5 +1,5 @@
 // 부품 그리기: 고정 부품은 그대로, 늘어나는 부품은 start + middle×spans + end.
-import { createRaster, cloneRaster, stampRaster } from './raster.js';
+import { createRaster, cloneRaster, stampRaster, trimRaster } from './raster.js';
 
 export function clampSpans(part, n) {
   const fallback = part.defaultSpans ?? part.minSpans ?? 1;
@@ -36,4 +36,14 @@ export function renderPart(part, spans) {
   const raster = createRaster(maxX - minX, maxY - minY);
   for (const p of pieces) stampRaster(raster, p.r, p.x - minX, p.y - minY);
   return { raster, startX: 0 - minX, startY: 0 - minY, spans: n }; // 0 - x: -0 방지
+}
+
+/** 부품 줄 썸네일용 그림. 걷기 시트(frames > 1)는 첫 칸에서 그린 부분만 잘라 보여 준다. */
+export function partThumbRaster(part) {
+  const r = renderPart(part).raster;
+  if (!(part.frames > 1)) return r;
+  const w = Math.floor(r.w / part.frames);
+  const out = createRaster(w, r.h);
+  for (let y = 0; y < r.h; y++) out.data.set(r.data.subarray(y * r.w, y * r.w + w), y * w);
+  return trimRaster(out)?.raster ?? out;
 }

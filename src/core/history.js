@@ -17,6 +17,7 @@ export function snapshot(p, layerIds) {
     width: p.width,
     height: p.height,
     anchor: { ...p.anchor },
+    sheet: p.sheet ? { ...p.sheet } : null,
     layers,
   };
 }
@@ -33,6 +34,7 @@ export function restoreSnap(p, snap) {
   p.width = snap.width;
   p.height = snap.height;
   p.anchor = { ...snap.anchor };
+  p.sheet = snap.sheet ? { ...snap.sheet } : null;
 }
 
 export function createHistory(limit = 50) {

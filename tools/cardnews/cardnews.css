@@ -54,16 +54,17 @@ h2 { font-family: var(--serif); font-weight: 900; font-size: 50px; line-height: 
 .tile.now .badge { background: var(--jangdan); border-color: var(--jangdan); color: #fff; font-weight: 700; }
 
 /* 2. 부품 세트 */
-.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
-.set { position: relative; overflow: hidden; height: 220px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); padding: 22px; }
+.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px; }
+.set { position: relative; overflow: hidden; height: 300px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); padding: 20px 20px 16px; display: flex; flex-direction: column; }
+.set-art { position: relative; flex: 1; display: grid; place-items: center; }
 .set.next { border-style: dashed; background: rgba(255, 255, 255, 0.015); }
 .set .hanja { position: absolute; right: 10px; bottom: -22px; font-family: var(--serif); font-weight: 900; font-size: 150px; line-height: 1; color: rgba(246, 240, 220, 0.06); }
 .set.now .hanja { color: rgba(200, 85, 61, 0.18); }
 .set h3 { margin: 0; font-family: var(--serif); font-size: 36px; color: var(--hanji); }
-.set .state { margin: 12px 0 0; font-size: 20px; font-weight: 700; color: var(--muted); }
+.set .state { margin: 6px 0 0; font-size: 19px; font-weight: 700; color: var(--muted); }
 .set.now .state { color: var(--jangdan); }
-.set .desc { position: relative; margin: 8px 0 0; font-size: 18px; color: var(--muted); line-height: 1.5; }
-.mine { margin-top: 26px; padding: 18px 22px; border-radius: 16px; background: rgba(79, 122, 90, 0.16); border: 1px solid rgba(79, 122, 90, 0.5); font-size: 22px; line-height: 1.5; }
+.set .desc { position: relative; margin: 0; font-size: 17px; color: var(--muted); line-height: 1.4; }
+.mine { margin-top: 20px; padding: 13px 20px; border-radius: 16px; background: rgba(79, 122, 90, 0.16); border: 1px solid rgba(79, 122, 90, 0.5); font-size: 20px; line-height: 1.5; }
 .mine b { color: var(--hanji); }
 
 /* 2. 조립 단계 */
@@ -90,7 +91,7 @@ h2 { font-family: var(--serif); font-weight: 900; font-size: 50px; line-height: 
 .tools-list li span { display: block; font-size: 17px; color: var(--muted); }
 .palette { margin-top: 26px; }
 .palette .title { font-size: 19px; color: var(--muted); margin-bottom: 10px; }
-.swatches { display: grid; grid-template-columns: repeat(15, 36px); gap: 6px; }
+.swatches { display: grid; grid-template-columns: repeat(16, 36px); gap: 6px; }
 .swatches i { width: 36px; height: 36px; border-radius: 7px; border: 2px solid rgba(255,255,255,.15); }
 
 /* 5. Godot */
