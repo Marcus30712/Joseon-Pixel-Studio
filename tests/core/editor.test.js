@@ -279,6 +279,35 @@ test('saveActiveAsMyPart on a walk sheet keeps every frame in place', () => {
   assert.equal(getPx(layer.raster, 80 - layer.x, 20 - layer.y), A);
 });
 
+test('resizing a walk sheet so the frames no longer fit tells the user', async () => {
+  const { NOTICE_SHEET_LOST } = await import('../../src/core/editor.js');
+  const sheet = { frameW: 24, frameH: 32, frames: 4 };
+  const { editor, project, notices } = setup({ width: 96, height: 32, view: 'flat', sheet });
+  editor.resizeCanvas(96, 40);
+  assert.deepEqual(notices, []);
+  assert.deepEqual(project.sheet, { frameW: 24, frameH: 40, frames: 4 });
+  editor.resizeCanvas(98, 40);
+  assert.equal(project.sheet, null);
+  assert.deepEqual(notices, [NOTICE_SHEET_LOST]);
+  assert.match(NOTICE_SHEET_LOST, /4의 배수/);
+  editor.undo();
+  assert.deepEqual(project.sheet, { frameW: 24, frameH: 40, frames: 4 });
+});
+
+test('flip on a walk sheet keeps the walk order', () => {
+  const sheet = { frameW: 24, frameH: 32, frames: 4 };
+  const { editor, project } = setup({ width: 96, height: 32, view: 'flat', sheet });
+  editor.pointerDown(2, 3); editor.pointerUp();     // 0번 칸
+  editor.pointerDown(50, 3); editor.pointerUp();    // 2번 칸
+  editor.flipActive();
+  assert.equal(sampleAt(project, 21, 3), A);
+  assert.equal(sampleAt(project, 69, 3), A);
+  assert.equal(sampleAt(project, 93, 3), 0);
+  editor.undo();
+  assert.equal(sampleAt(project, 2, 3), A);
+  assert.equal(sampleAt(project, 50, 3), A);
+});
+
 test('drawing tools ignore presses outside the canvas', () => {
   const { project, editor } = setup();
   editor.pointerDown(-1, 3); editor.pointerMove(3, 3); editor.pointerUp();

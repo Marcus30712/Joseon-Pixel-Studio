@@ -196,3 +196,22 @@ test('anchor part on tiny canvas does not throw', () => {
   assert.ok(layer.raster.w > 0);
   assert.equal(compositeLayers(p).w, 8);
 });
+
+test('flipLayerInFrames mirrors each frame in its own cell and keeps frame order', async () => {
+  const { flipLayerInFrames } = await import('../../src/core/layers.js');
+  const { createLayer } = await import('../../src/core/project.js');
+  const { createRaster, setPx, getPx } = await import('../../src/core/raster.js');
+  const raster = createRaster(40, 2);
+  setPx(raster, 2, 0, A);   // 캔버스 x 12 → 0번 칸
+  setPx(raster, 20, 1, B);  // 캔버스 x 30 → 1번 칸
+  const layer = createLayer({ id: 'S', name: '시트', raster, x: 10, y: 5 });
+  flipLayerInFrames(layer, 24);
+  const at = (cx, cy) => getPx(layer.raster, cx - layer.x, cy - layer.y);
+  assert.equal(at(11, 5), A);   // 0번 칸 안에서 12 → 11
+  assert.equal(at(41, 6), B);   // 1번 칸 안에서 30 → 41
+  assert.equal(layer.flipX, true);
+  flipLayerInFrames(layer, 24);
+  assert.equal(at(12, 5), A);
+  assert.equal(at(30, 6), B);
+  assert.equal(layer.flipX, false);
+});

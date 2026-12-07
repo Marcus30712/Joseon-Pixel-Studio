@@ -81,7 +81,7 @@ test('sheet preview disappears when the canvas no longer fits the sheet', async 
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
   await newProjectOfKind(page, '걷기 시트 96×32');
-  await page.evaluate(() => window.__studio.editor.resizeCanvas(100, 32));
+  await page.evaluate(() => window.__studio.editor.resizeCanvas(98, 32));
   await page.waitForFunction(() => document.querySelector('.sheet-preview').hidden);
   assert.equal((await projectInfo(page)).sheet, null);
   await page.evaluate(() => window.__studio.editor.undo());
@@ -164,5 +164,94 @@ test('the walk preview keeps the frame proportions for custom sheet sizes', asyn
   assert.deepEqual((await projectInfo(page)).sheet, { frameW: 32, frameH: 32, frames: 4 });
   const box = await page.locator('.sheet-preview').boundingBox();
   assert.ok(Math.abs(box.width / box.height - 1) < 0.05, `preview ${box.width}×${box.height}`);
+  await ctx.close();
+});
+
+test('the walk preview timer runs only while the project is a walk sheet', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await openApp(ctx, server.url);
+  const running = () => page.evaluate(() => document.querySelector('.sheet-preview').dataset.running);
+  await newProjectOfKind(page, null);
+  assert.equal(await running(), 'false');
+  await page.locator('.topbar .back').tap();
+  await page.locator('.list-screen').waitFor();
+  await newProjectOfKind(page, '걷기 시트 96×32');
+  assert.equal(await running(), 'true');
+  await page.evaluate(() => window.__studio.editor.resizeCanvas(98, 32));
+  await page.waitForFunction(() => document.querySelector('.sheet-preview').dataset.running === 'false');
+  await page.evaluate(() => window.__studio.editor.undo());
+  await page.waitForFunction(() => document.querySelector('.sheet-preview').dataset.running === 'true');
+  await ctx.close();
+});
+
+test('size dialogs stay open and explain a wrong number', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await openApp(ctx, server.url);
+  const error = page.locator('.dialog .form-error');
+  // 새 작품: 걷기 시트 가로가 4의 배수가 아니면
+  await page.locator('button[data-action="new"]').tap();
+  await page.locator('.dialog .kinds button', { hasText: '걷기 시트' }).tap();
+  await page.locator('.dialog input[name="w"]').fill('90');
+  await page.locator('.dialog button.primary').tap();
+  assert.equal(await page.locator('.dialog').isVisible(), true);
+  assert.match(await error.textContent(), /4의 배수/);
+  await page.locator('.dialog input[name="w"]').fill('300');
+  await page.locator('.dialog button.primary').tap();
+  assert.match(await error.textContent(), /8부터 256/);
+  await page.locator('.dialog input[name="w"]').fill('96');
+  await page.locator('.dialog button.primary').tap();
+  await page.waitForFunction(() => window.__studio.editor);
+  assert.deepEqual((await projectInfo(page)).sheet, { frameW: 24, frameH: 32, frames: 4 });
+  // 그림판 크기 바꾸기
+  await page.locator('[data-action="menu"]').tap();
+  await page.locator('.menu-item', { hasText: '그림판 크기 바꾸기' }).tap();
+  await page.locator('.dialog input[name="h"]').fill('999');
+  await page.locator('.dialog button.primary').tap();
+  assert.equal(await page.locator('.dialog').isVisible(), true);
+  assert.match(await error.textContent(), /8부터 256/);
+  await page.locator('.dialog input[name="h"]').fill('40');
+  await page.locator('.dialog button.primary').tap();
+  await page.waitForFunction(() => !document.querySelector('.dialog'));
+  assert.deepEqual((await projectInfo(page)).sheet, { frameW: 24, frameH: 40, frames: 4 });
+  await ctx.close();
+});
+
+test('a project saved by v0.1 (no view, no sheet) opens as a quarter-view project', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('joseon-pixel-studio', 1);
+    req.onsuccess = () => {
+      const tx = req.result.transaction('projects', 'readwrite');
+      const data = new Uint32Array(4);
+      data[0] = 0xFF3D2B1F;
+      tx.objectStore('projects').put({
+        id: 'old-1', name: '옛 작품', updatedAt: '2026-12-01T00:00:00.000Z', thumb: '',
+        project: {
+          id: 'old-1', name: '옛 작품', width: 192, height: 192, anchor: { x: 58, y: 163 },
+          layers: [{ id: 'L1', name: '층 1', visible: true, x: 10, y: 10, raster: { w: 2, h: 2, data }, flipX: false, part: null, edited: false }],
+          activeLayerId: 'L1', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+        },
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    };
+    req.onerror = () => reject(req.error);
+  }));
+  await page.reload();
+  await page.waitForFunction(() => window.__studio && window.__studio.ready);
+  await page.locator('.cards .card', { hasText: '옛 작품' }).locator('button.open').tap();
+  await page.waitForFunction(() => window.__studio.editor);
+  const info = await page.evaluate(() => ({
+    guide: window.__studio.viewOptions().guide,
+    sheet: window.__studio.project().sheet ?? null,
+    preview: document.querySelector('.sheet-preview').hidden,
+    running: document.querySelector('.sheet-preview').dataset.running,
+  }));
+  assert.deepEqual(info, { guide: true, sheet: null, preview: true, running: 'false' });
+  await page.locator('.parts-tabs button', { hasText: '물건' }).tap();
+  await page.locator('.parts-thumbs button[title="큰 항아리"]').tap();
+  const layer = await page.evaluate(() => ({ name: window.__studio.activeLayer().name, painted: window.__studio.paintedCount() > 100 }));
+  assert.deepEqual(layer, { name: '큰 항아리', painted: true });
   await ctx.close();
 });

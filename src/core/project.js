@@ -85,7 +85,7 @@ export function setLayerVisible(p, id, visible) {
   if (layer) layer.visible = visible;
 }
 
-/** 왼쪽 위 기준으로 크기만 바꾼다. 층 좌표는 그대로, 기준점은 안쪽으로 당긴다. */
+/** 왼쪽 위 기준으로 크기만 바꾼다. 층 좌표는 그대로, 기준점은 안쪽으로 당긴다. 시트는 같은 칸 수로 다시 나눈다. */
 export function resizeCanvas(p, w, h) {
   checkSize(w, h);
   p.width = w;
@@ -94,7 +94,11 @@ export function resizeCanvas(p, w, h) {
     x: Math.min(w - 1, Math.max(0, p.anchor.x)),
     y: Math.min(h - 1, Math.max(0, p.anchor.y)),
   };
-  if (p.sheet && !sheetFits(p.sheet, w, h)) p.sheet = null;
+  if (p.sheet) {
+    // 칸 수는 그대로 두고 새 크기로 다시 나눈다. 가로가 칸 수로 나눠떨어지지 않으면 시트를 푼다.
+    const { frames } = p.sheet;
+    p.sheet = w % frames === 0 ? { frameW: w / frames, frameH: h, frames } : null;
+  }
 }
 
 /** i번째 칸(0부터)의 그림판 위 사각형. */

@@ -99,3 +99,13 @@ test('hats only bob with the body: same shape in every frame (nothing cut at the
     assert.equal(shapes.size, 1, `${id} changes shape between frames`);
   }
 });
+
+test('every walk-sheet part keeps a 2-dot gutter on both sides of each frame', () => {
+  // 옆 칸으로 1~2도트 넘어간 그림은 다음 칸의 0~1열에 나타난다 → 그 열이 비어 있어야 한다
+  for (const part of CLOTH_PARTS) {
+    for (let i = 0; i < SHEET.frames; i++) {
+      const c = frameBounds(part.pixels, i);
+      assert.ok(c.left >= 2 && c.right <= SHEET.frameW - 3, `${part.id} frame ${i}: x ${c.left}..${c.right}`);
+    }
+  }
+});

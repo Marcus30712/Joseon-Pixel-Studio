@@ -18,7 +18,7 @@ import { exportPng } from './export-png.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.2.1';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -236,14 +236,12 @@ export function openEditor(root, project, hooks) {
         { name: 'h', label: '세로 (8~256)', type: 'number', value: project.height, min: 8, max: 256 },
       ],
       okLabel: '바꾸기',
+      validate: (x) => ([x.w, x.h].every((n) => Number.isInteger(n) && n >= 8 && n <= 256)
+        ? null : '가로와 세로는 8부터 256 사이 숫자여야 해요'),
     });
     if (!v) return;
-    try {
-      editor.resizeCanvas(v.w, v.h);
-      view.fit();
-    } catch {
-      showNotice('가로와 세로는 8부터 256 사이 숫자여야 해요');
-    }
+    editor.resizeCanvas(v.w, v.h);
+    view.fit();
   }
   function openMenu() {
     openSheet('메뉴', (body, api) => {

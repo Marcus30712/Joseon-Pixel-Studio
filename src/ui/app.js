@@ -154,11 +154,13 @@ export async function startApp(root) {
         }, `${n}×${n}`)));
         return h('div', {}, kinds, sizes);
       },
+      validate: (x) => {
+        if (![x.w, x.h].every((n) => Number.isInteger(n) && n >= 8 && n <= 256)) return MSG_SIZE;
+        if (kind === 'sheet' && x.w % SHEET_FRAMES !== 0) return `걷기 시트는 가로가 ${SHEET_FRAMES}의 배수여야 해요`;
+        return null;
+      },
     });
     if (!v) return;
-    const ok = [v.w, v.h].every((n) => Number.isInteger(n) && n >= 8 && n <= 256);
-    if (!ok) { showNotice(MSG_SIZE); return; }
-    if (kind === 'sheet' && v.w % SHEET_FRAMES !== 0) { showNotice(`걷기 시트는 가로가 ${SHEET_FRAMES}의 배수여야 해요`); return; }
     await createAndOpen({
       name: v.name.trim() || nextProjectName(projects.map((p) => p.name)),
       width: v.w,
