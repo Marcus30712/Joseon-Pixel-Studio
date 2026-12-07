@@ -21,6 +21,10 @@ const RECIPES = {
   smithy: [['mud-base', 2], ['mud-wall-side'], ['inner-back-wall', 2], ['hwadeok', 0, 0, [-6, -8]], ['pulmu', 0, 0, [-16, -2]],
     ['moru', 0, 1, [-4, -2]], ['posts-open', 2], ['choga-roof', 2]],
   jeongja: [['jeongja-floor'], ['jeongja-posts'], ['samo-roof']],
+  yangban: [['chimney'], ['base-stone', 3], ['wall-side'], ['wall-front', 3], ['window-ttisal', 0, 0], ['door-ttisal', 0, 1],
+    ['window-ttisal', 0, 2], ['numaru', 3], ['giwa-roof-paljak', 3]],
+  temple: [['base-stone', 3], ['wall-side'], ['wall-dancheong', 3], ['giwa-roof-paljak', 3]],
+  walls: [['fortress-wall', 3, 0, [-40, -10]], ['wall-giwa-dam', 3, 0, [10, 30]], ['numaru', 2, 0, [-50, 30]]],
 };
 let n = 0;
 const id = () => `L${++n}`;
@@ -61,7 +65,8 @@ function build({ flip, recipe }) {
 
 mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
 for (const [file, flip, recipe] of [['giwa-3kan-4x.png', false, 'giwa'], ['giwa-3kan-flipped-4x.png', true, 'giwa'], ['choga-3kan-4x.png', false, 'choga'],
-  ['jumak-4x.png', false, 'jumak'], ['smithy-4x.png', false, 'smithy'], ['jeongja-4x.png', false, 'jeongja']]) {
+  ['jumak-4x.png', false, 'jumak'], ['smithy-4x.png', false, 'smithy'], ['jeongja-4x.png', false, 'jeongja'],
+  ['yangban-4x.png', false, 'yangban'], ['temple-4x.png', false, 'temple'], ['walls-4x.png', false, 'walls']]) {
   const png = encodePng(scaleToRgba(build({ flip, recipe }), 4));
   writeFileSync(new URL(`../out/${file}`, import.meta.url), png);
   console.log(`out/${file}`);

@@ -15,7 +15,7 @@ async function newProjectOfKind(page, kindLabel) {
   await page.waitForFunction(() => window.__studio.editor);
 }
 
-const EXPECTED_COUNTS = { 물건: 36, 음식: 10, 의상: 9 }; // 의상은 고르기 버튼으로 9개씩
+const EXPECTED_COUNTS = { '한 채': 11, 물건: 36, 음식: 10, 의상: 9 }; // 의상은 고르기 버튼으로 9개씩
 
 const projectInfo = (page) => page.evaluate(() => {
   const p = window.__studio.project();
@@ -89,12 +89,12 @@ test('sheet preview disappears when the canvas no longer fits the sheet', async 
   await ctx.close();
 });
 
-test('parts tabs list all nine groups in order', async () => {
+test('parts tabs list all ten groups in order', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
   await newProjectOfKind(page, null);
   const tabs = await page.locator('.parts-tabs button').allTextContents();
-  assert.deepEqual(tabs, ['지붕', '벽·기둥', '문·창', '기단·마루', '물건', '음식', '의상', '기타', '내 부품']);
+  assert.deepEqual(tabs, ['지붕', '벽·기둥', '문·창', '기단·마루', '한 채', '물건', '음식', '의상', '기타', '내 부품']);
   await ctx.close();
 });
 
@@ -103,7 +103,7 @@ test('each new tab lists its set and a thing lands on the canvas', async () => {
   const page = await openApp(ctx, server.url);
   await newProjectOfKind(page, null);
   const counts = {};
-  for (const tab of ['물건', '음식', '의상']) {
+  for (const tab of ['한 채', '물건', '음식', '의상']) {
     await page.locator('.parts-tabs button', { hasText: tab }).tap();
     counts[tab] = await page.locator('.parts-thumbs button.part').count();
   }

@@ -6,6 +6,7 @@ import { GUARD_MODELS } from './models/guard.js';
 import { FARM_MODELS } from './models/farm.js';
 import { KITCHEN_MODELS } from './models/kitchen.js';
 import { STUDY_MODELS } from './models/study.js';
+import { WHOLE_MODELS } from './models/whole.js';
 
 /** id → { center, build(m) } */
 export const TURNTABLE_MODELS = {
@@ -158,6 +159,8 @@ export const TURNTABLE_MODELS = {
 
 // v0.7.0 새 물건 4묶음: 처음부터 모형으로 만들고, 놓는 그림은 0번 장을 쓴다 (more-things.js)
 Object.assign(TURNTABLE_MODELS, GUARD_MODELS, FARM_MODELS, KITCHEN_MODELS, STUDY_MODELS);
+// v0.8.0 한 채 건물 11개 (more-buildings.js)
+Object.assign(TURNTABLE_MODELS, WHOLE_MODELS);
 
 /** 모형이 있는지만 (그리지 않는다) */
 export const hasTurntable = (id) => Object.hasOwn(TURNTABLE_MODELS, id ?? '');

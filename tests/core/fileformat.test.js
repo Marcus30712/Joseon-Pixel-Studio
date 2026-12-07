@@ -117,3 +117,9 @@ test('broken sheet or place is refused', async () => {
   const parts = JSON.parse(JSON.stringify(partsToFile([makeFixedPart({ place: 'middle' })])));
   expectError(parts, '부품 데이터가 손상됐어요');
 });
+
+test('a part file can carry the v0.8.0 한 채 (whole building) category', () => {
+  const parts = [makeFixedPart({ id: 'w', category: 'whole' })];
+  const back = readFile(JSON.parse(JSON.stringify(partsToFile(parts)))).parts;
+  assert.equal(back[0].category, 'whole');
+});

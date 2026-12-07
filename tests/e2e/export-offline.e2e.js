@@ -190,3 +190,25 @@ test('new things (v0.7.0): 소달구지 picked from the 물건 tab spins in 8 fr
   assert.deepEqual([gif.frames, gif.w, gif.h], [8, Number(m[1]) * s, Number(m[2]) * s]);
   await ctx.close();
 });
+
+test('whole buildings (v0.8.0): 성문 from the 한 채 tab spins in 8 frames', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  await page.locator('.parts-tabs button', { hasText: '한 채' }).click();
+  await page.locator('.parts-thumbs button[title="성문"]').click();
+  assert.ok(await page.evaluate(() => window.__studio.paintedCount()) > 1000);
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="turn-gif"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-turn-gif"]').click(),
+  ]);
+  const m = download.suggestedFilename().match(/^성문-turn-(\d+)x(\d+)-(\d+)x\.gif$/);
+  assert.ok(m, download.suggestedFilename());
+  const s = Number(m[3]);
+  const gif = await decodeGifInPage(page, await download.path(), s, [[0, 0]]);
+  assert.deepEqual([gif.frames, gif.w, gif.h], [8, Number(m[1]) * s, Number(m[2]) * s]);
+  await ctx.close();
+});

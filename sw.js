@@ -1,6 +1,6 @@
 // 서비스 워커: 앱 파일을 버전별로 캐시해 인터넷 없이도 열리게 한다.
 // 캐시 이름은 joseon-pixel-studio-로 시작하며, 같은 주소의 다른 앱 캐시는 건드리지 않는다.
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const CACHE = `joseon-pixel-studio-v${VERSION}`;
 const PRECACHE = [
   './',
@@ -41,7 +41,11 @@ const PRECACHE = [
   './src/parts/models/guard.js',
   './src/parts/models/kit.js',
   './src/parts/models/kitchen.js',
+  './src/parts/models/roofs.js',
   './src/parts/models/study.js',
+  './src/parts/models/whole.js',
+  './src/parts/more-buildings-grids.js',
+  './src/parts/more-buildings.js',
   './src/parts/more-things-grids.js',
   './src/parts/more-things.js',
   './src/parts/things-grids.js',

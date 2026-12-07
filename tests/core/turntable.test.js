@@ -1,23 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderTurntable, TURN_FRAMES } from '../../src/core/turntable.js';
-import { TURNTABLE_MODELS, turntableFor } from '../../src/parts/turntable-models.js';
+import { TURNTABLE_MODELS, turntableFor, hasTurntable } from '../../src/parts/turntable-models.js';
 import { THING_PARTS } from '../../src/parts/things.js';
 import { MORE_THING_PARTS } from '../../src/parts/more-things.js';
+import { MORE_BUILDING_PARTS } from '../../src/parts/more-buildings.js';
 import { JOSEON_PALETTE } from '../../src/core/palette.js';
 import { pxToHex } from '../../src/core/color.js';
 
 const IDS = ['jar-large', 'jar-small', 'jige', 'straw-bundle', 'rice-stack', 'woodpile', 'well', 'pyeongsang', 'mortar', 'millstone', 'lantern'];
 // v0.7.0 새 물건 18개는 tests/core/more-things.test.js에서 따로 본다
 const MORE_IDS = MORE_THING_PARTS.map((p) => p.id);
+// v0.8.0 한 채 건물 11개는 tests/core/more-buildings.test.js에서 따로 본다 (늘어나는 건물 부품은 돌지 않는다)
+const WHOLE_IDS = MORE_BUILDING_PARTS.filter((p) => p.category === 'whole').map((p) => p.id);
 const cache = new Map();
 const turn = (id) => { if (!cache.has(id)) cache.set(id, turntableFor(id)); return cache.get(id); };
 const mask = (r) => Array.from(r.data, (v) => (v ? 1 : 0));
 const luminance = (px) => ((px >>> 16) & 255) * 0.3 + ((px >>> 8) & 255) * 0.59 + (px & 255) * 0.11;
 
-test('eleven old things and every new thing can spin; long walls and fences cannot', () => {
-  assert.deepEqual(Object.keys(TURNTABLE_MODELS).sort(), [...IDS, ...MORE_IDS].sort());
-  for (const part of THING_PARTS) assert.equal(turntableFor(part.id) !== null, IDS.includes(part.id), part.id);
+test('eleven old things, every new thing and every whole building can spin; long walls and fences cannot', () => {
+  assert.deepEqual(Object.keys(TURNTABLE_MODELS).sort(), [...IDS, ...MORE_IDS, ...WHOLE_IDS].sort());
+  // 있는지만 본다 (그리지 않아 빠르다). 실제로 그려지는지는 아래와 more-things·more-buildings 테스트가 본다
+  for (const part of MORE_BUILDING_PARTS) assert.equal(hasTurntable(part.id), part.kind === 'fixed', part.id);
+  for (const part of THING_PARTS) assert.equal(hasTurntable(part.id), IDS.includes(part.id), part.id);
   assert.equal(TURN_FRAMES, 8);
 });
 
@@ -121,9 +126,29 @@ test('greens and white plaster also get light and shade (not one flat color)', (
   }
 });
 
-test('hasTurntable answers without drawing (the layer sheet only needs yes/no)', async () => {
-  const { hasTurntable } = await import('../../src/parts/turntable-models.js');
+test('hasTurntable answers without drawing (the layer sheet only needs yes/no)', () => {
   assert.equal(hasTurntable('dalguji'), true);
   assert.equal(hasTurntable('stone-wall'), false);
   assert.equal(hasTurntable(undefined), false);
+});
+
+// ── v0.8.0: 지붕처럼 비스듬한 면 ──
+test('a sheet faces the way its two directions say (s then t, right-hand rule)', () => {
+  const up = renderTurntable((m) => { m.sheet((s, t) => [s * 8, t * 6, 3], '나무'); }, { center: [4, 3] });
+  const down = renderTurntable((m) => { m.sheet((s, t) => [t * 8, s * 6, 3], '나무'); }, { center: [4, 3] });
+  const both = renderTurntable((m) => { m.sheet((s, t) => [t * 8, s * 6, 3], '나무', { twoSided: true }); }, { center: [4, 3] });
+  const lit = JOSEON_PALETTE.find((c) => c.name === '밝은 나무').hex;
+  assert.ok(up.frames[0].data.filter(Boolean).length > 40);
+  assert.deepEqual([...hexOf(up.frames[0])], [lit], 'an upward sheet is lit from above');
+  assert.equal(down.frames[0].data.filter(Boolean).length, 0, 'a downward sheet is hidden from above');
+  assert.ok(both.frames[0].data.filter(Boolean).length > 40, 'two-sided shows from above too');
+});
+
+test('a sloped roof sheet gets its color from (s, t)', () => {
+  const t = renderTurntable((m) => {
+    m.sheet((s, tt) => [s * 10, tt * 8, 2 + tt * 8], (s, tt) => (tt > 0.5 ? '적' : '청'));
+  }, { center: [5, 4] });
+  const hex = hexOf(t.frames[0]);
+  assert.ok([...family('장단', '적', '석간주')].some((x) => hex.has(x)), 'upper half red');
+  assert.ok([...family('청', '삼청')].some((x) => hex.has(x)), 'lower half blue');
 });

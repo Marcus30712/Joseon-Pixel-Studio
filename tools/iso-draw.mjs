@@ -19,7 +19,8 @@ export const S = 0.25;
 const EPS = 1e-6;
 export const mod = (a, n) => ((a % n) + n) % n;
 
-export function newCanvas() { return new Map(); }
+/** 캔버스 = 화면 칸 "x,y" → 색 이름. near에는 그 칸에 마지막으로 찍힌 점의 가까움(z − u − v, 클수록 앞)을 적는다 */
+export function newCanvas() { const cv = new Map(); cv.near = new Map(); return cv; }
 
 export function put(cv, u, v, z, name) {
   if (!name) return;
@@ -27,6 +28,7 @@ export function put(cv, u, v, z, name) {
   const x = Math.floor(u - v + EPS);
   const y = Math.floor(-(u + v) / 2 - z + EPS);
   cv.set(`${x},${y}`, name);
+  cv.near?.set(`${x},${y}`, z - u - v);
 }
 
 export const range = (a, b) => { const out = []; for (let t = a; t < b - EPS; t += S) out.push(t); return out; };

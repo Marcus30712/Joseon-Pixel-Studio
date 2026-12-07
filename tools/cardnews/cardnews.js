@@ -9,7 +9,7 @@ import { ALL_PARTS } from '../../src/parts/index.js';
 import { SHEET } from '../../src/parts/clothing.js';
 import { rasterToCanvas } from '../../src/ui/raster-canvas.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const URL_TEXT = 'marcus30712.github.io/Joseon-Pixel-Studio';
 const TOTAL = 5;
 const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
@@ -106,16 +106,16 @@ function card(n, cls, html) {
 const slot = (el, name) => el.querySelector(`[data-slot="${name}"]`);
 
 // 부품 세트(카테고리). 네 세트 모두 앱에 있다.
-const BUILD_COUNT = count((p) => ['roof', 'wall', 'opening', 'base'].includes(p.category)) + count((p) => ['chimney', 'daetdol'].includes(p.id));
+const BUILD_COUNT = count((p) => ['roof', 'wall', 'opening', 'base', 'whole'].includes(p.category)) + count((p) => ['chimney', 'daetdol'].includes(p.id));
 const SETS = [
-  { key: 'build', name: '건물', hanja: '家', now: '마을 건물', desc: `부품 ${BUILD_COUNT}개<br>집·주막·대장간·정자` },
+  { key: 'build', name: '건물', hanja: '家', now: '양반집·절·성', desc: `부품 ${BUILD_COUNT}개<br>집·절·성문·물레방앗간` },
   { key: 'thing', name: '물건', hanja: '物', now: '살림·농사·장승', desc: `부품 ${count((p) => p.category === 'thing')}개<br>빙 도는 GIF도 돼요` },
   { key: 'cloth', name: '의상', hanja: '衣', now: '걷기·휘두르기', desc: `부품 ${count((p) => p.category === 'cloth')}개 (앞·뒤)<br>옷·갓·합죽선 겹쳐 입기` },
   { key: 'food', name: '음식', hanja: '食', now: '16×16 아이콘', desc: `부품 ${count((p) => p.category === 'food')}개<br>떡·국밥·상차림` },
 ];
 const SET_ART = {
   // [커버 타일 그림, 배율] · [세트 카드 그림, 배율]  (2배 저장이라 배율 ×2 = 장치 픽셀, 정수로 맞춘다)
-  build: () => [[trimmed(house(2, 4)), 1.5], [choga(2), 1]],
+  build: () => [[trimmed(house(2, 4)), 1.5], [partArt('sosuldaemun'), 1.5]],
   thing: () => [[row([partArt('well'), partArt('jar-large'), partArt('jar-small')]), 2], [row([partArt('jangseung'), partArt('hwaro'), partArt('byeongpung')]), 2]],
   cloth: () => [[row([outfit(FARMER, 0), outfit(SEONBI, 0), outfit(LADY, 0)], 4), 2.5], [outfit(FARMER), 2]],
   food: () => [[grid(['sirutteok', 'songpyeon', 'yakgwa', 'gukbap', 'makgeolli', 'soban'], 3), 3], [grid(['cabbage', 'radish', 'chili', 'rice-sack', 'soban'], 5), 2]],
