@@ -113,3 +113,7 @@ node tools/make-cardnews.mjs     # README 카드뉴스 다시 만들기 → docs
 - 설계 문서: `docs/superpowers/specs/2026-12-07-joseon-pixel-studio-design.md`, `docs/superpowers/specs/2026-12-07-joseon-sets-v0.2-design.md`
 - 작업 계획: `docs/superpowers/plans/2026-12-07-joseon-pixel-studio-v0.1.md`, `docs/superpowers/plans/2026-12-07-joseon-sets-v0.2.md`
 - 출발점이 된 원본 스튜디오: `docs/reference/pixel-art-studio-original.html`
+
+## 저작권
+
+Copyright (c) 2026 Marcus30712. All rights reserved.
