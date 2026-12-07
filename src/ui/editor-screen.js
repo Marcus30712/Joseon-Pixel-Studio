@@ -7,6 +7,7 @@ import { partThumbRaster } from '../core/stretch.js';
 import { parseHex, pxToHex } from '../core/color.js';
 import { getActiveLayer } from '../core/project.js';
 import { JOSEON_PALETTE, PALETTE_GROUPS } from '../core/palette.js';
+import { inClothView } from '../parts/clothing.js';
 import { h, onLongPress, newId } from './dom.js';
 import { ICONS } from './icons.js';
 import { createCanvasView } from './canvas-view.js';
@@ -19,7 +20,7 @@ import { exportGif } from './export-gif.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -65,6 +66,8 @@ export function openEditor(root, project, hooks) {
     NUDGES.map(([dir, label]) => h('button', { type: 'button', 'data-nudge': dir, 'aria-label': `옮기기 ${label}`, onclick: () => editor.nudge(dir) }, label)));
   const tabsEl = h('div', { class: 'parts-tabs', role: 'tablist' });
   const thumbsEl = h('div', { class: 'parts-thumbs' });
+  const filterHost = h('div', { class: 'parts-filter-host' });
+  const clothView = { action: 'walk', facing: 'front' };
   const swatch = h('span', { class: 'swatch' });
   const toolButtons = TOOLS.map(([id, label]) =>
     h('button', { type: 'button', 'data-tool': id, title: label, onclick: () => editor.setTool(id) }, icon(id), h('span', { class: 'label' }, label)));
@@ -77,7 +80,7 @@ export function openEditor(root, project, hooks) {
       titleBtn, status, undoBtn, redoBtn,
       h('button', { type: 'button', class: 'icon-btn', 'data-action': 'menu', 'aria-label': '메뉴', title: '메뉴', onclick: () => openMenu() }, icon('menu'))),
     h('div', { class: 'stage' }, canvas, brushRow, nudgeRow),
-    h('nav', { class: 'parts', 'aria-label': '부품' }, tabsEl, thumbsEl),
+    h('nav', { class: 'parts', 'aria-label': '부품' }, tabsEl, filterHost, thumbsEl),
     h('nav', { class: 'tools', 'aria-label': '도구' }, toolButtons, colorBtn, layersBtn),
   );
   root.replaceChildren(el);
@@ -123,11 +126,24 @@ export function openEditor(root, project, hooks) {
   function renderTabs() {
     tabsEl.replaceChildren(...TABS.map(([id, label]) => h('button', {
       type: 'button', role: 'tab', class: id === tab ? 'active' : '', 'aria-selected': id === tab ? 'true' : 'false',
-      onclick: () => { tab = id; renderTabs(); renderThumbs(); },
+      onclick: () => { tab = id; renderTabs(); renderClothFilter(); renderThumbs(); },
     }, label)));
   }
+  /** 의상 탭: 동작(걷기·휘두르기) × 방향(앞·뒤)으로 9개씩 */
+  function renderClothFilter() {
+    if (tab !== 'cloth') { filterHost.replaceChildren(); return; }
+    const chip = (key, value, label) => h('button', {
+      type: 'button', class: clothView[key] === value ? 'active' : '', 'aria-pressed': clothView[key] === value ? 'true' : 'false',
+      onclick: () => { clothView[key] = value; renderClothFilter(); renderThumbs(); },
+    }, label);
+    filterHost.replaceChildren(h('div', { class: 'cloth-filter', role: 'group', 'aria-label': '의상 고르기' },
+      chip('action', 'walk', '걷기'), chip('action', 'swing', '휘두르기'),
+      h('span', { class: 'gap' }),
+      chip('facing', 'front', '앞'), chip('facing', 'back', '뒤')));
+  }
+
   function renderThumbs() {
-    const list = [...parts.values()].filter((p) => p.category === tab);
+    const list = [...parts.values()].filter((p) => p.category === tab && (tab !== 'cloth' || inClothView(p, clothView)));
     if (list.length === 0) {
       thumbsEl.replaceChildren(h('p', { class: 'empty' },
         tab === 'mine' ? '아직 없어요. 층 시트에서 \'내 부품으로 저장\'을 눌러 보세요.' : '부품이 없어요.'));
@@ -189,6 +205,7 @@ export function openEditor(root, project, hooks) {
     await hooks.onMyPartSaved?.(part);
     tab = 'mine';
     renderTabs();
+    renderClothFilter();
     renderThumbs();
     showNotice('내 부품에 저장했어요');
   }
@@ -292,7 +309,7 @@ export function openEditor(root, project, hooks) {
       }, `${s}배`)));
       body.append(
         h('h3', {}, '배율'), scales, size,
-        h('p', { class: 'muted' }, '걷는 모습을 보여 줄 때 쓰세요. 게임 엔진에는 PNG 시트가 맞아요.'),
+        h('p', { class: 'muted' }, '움직이는 모습을 보여 줄 때 쓰세요. 게임 엔진에는 PNG 시트가 맞아요.'),
         h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-gif', onclick: async () => {
           let out;
           try {

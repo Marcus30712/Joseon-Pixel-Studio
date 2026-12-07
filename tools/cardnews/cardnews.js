@@ -9,7 +9,7 @@ import { ALL_PARTS } from '../../src/parts/index.js';
 import { SHEET } from '../../src/parts/clothing.js';
 import { rasterToCanvas } from '../../src/ui/raster-canvas.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const URL_TEXT = 'marcus30712.github.io/Joseon-Pixel-Studio';
 const TOTAL = 5;
 const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
@@ -110,7 +110,7 @@ const BUILD_COUNT = count((p) => ['roof', 'wall', 'opening', 'base'].includes(p.
 const SETS = [
   { key: 'build', name: '건물', hanja: '家', now: '기와집·초가집', desc: `부품 ${BUILD_COUNT}개<br>지붕·벽·기단 1~5칸` },
   { key: 'thing', name: '물건', hanja: '物', now: '살림살이·소품', desc: `부품 ${count((p) => p.category === 'thing')}개<br>항아리·우물·돌담` },
-  { key: 'cloth', name: '의상', hanja: '衣', now: '걷기 시트', desc: `부품 ${count((p) => p.category === 'cloth')}개 (앞·뒤)<br>옷·갓·합죽선 겹쳐 입기` },
+  { key: 'cloth', name: '의상', hanja: '衣', now: '걷기·휘두르기', desc: `부품 ${count((p) => p.category === 'cloth')}개 (앞·뒤)<br>옷·갓·합죽선 겹쳐 입기` },
   { key: 'food', name: '음식', hanja: '食', now: '16×16 아이콘', desc: `부품 ${count((p) => p.category === 'food')}개<br>떡·국밥·상차림` },
 ];
 const SET_ART = {
@@ -234,7 +234,7 @@ function grid(ids, cols) {
       <span class="chip">인터넷 없이 열림</span>
       <span class="chip">자동 저장</span>
       <span class="chip">작품 파일로 백업·이동</span>
-      <span class="chip">걷기 시트 → GIF</span>
+      <span class="chip">캐릭터 시트 → GIF</span>
     </div></div>`);
   slot(el, 'png').append(pix(trimmed(house(2, 4)), 2));
 }

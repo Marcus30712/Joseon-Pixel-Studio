@@ -101,7 +101,7 @@ async function decodeGifInPage(page, path, frameIndex, points) {
   }, [b64, frameIndex, points]);
 }
 
-test('GIF export: only on walk sheets, 4 looping frames that match the sheet', async () => {
+test('GIF export: only on character sheets, 4 looping frames that match the sheet', async () => {
   const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
   const page = await openApp(ctx, server.url);
   // 쿼터뷰 작품 메뉴에는 없다
@@ -110,9 +110,12 @@ test('GIF export: only on walk sheets, 4 looping frames that match the sheet', a
   await page.locator('.topbar button[data-action="menu"]').click();
   assert.equal(await page.locator('.sheet .menu-item', { hasText: 'GIF 내보내기' }).count(), 0);
   await page.locator('.sheet .sheet-close').click();
-  // 걷기 시트 작품
+  // 캐릭터 시트 작품에는 'GIF 내보내기' 하나
   await page.evaluate(() => window.__studio.openNew('sheet'));
   await page.waitForFunction(() => window.__studio.project().sheet);
+  await page.locator('.topbar button[data-action="menu"]').click();
+  assert.deepEqual(await page.locator('.sheet .menu-item', { hasText: 'GIF' }).allTextContents(), ['GIF 내보내기']);
+  await page.locator('.sheet .sheet-close').click();
   await page.evaluate(() => { window.__studio.editor.placePart('body-base'); window.__studio.editor.placePart('farmer-clothes'); });
   // 1번 칸(가운데쯤)에서 칠해진 도트 하나를 고른다
   const probe = await page.evaluate(() => {
@@ -130,7 +133,7 @@ test('GIF export: only on walk sheets, 4 looping frames that match the sheet', a
     page.waitForEvent('download'),
     page.locator('.sheet button[data-action="export-gif"]').click(),
   ]);
-  assert.equal(download.suggestedFilename(), '작품_1-walk-24x32-2x.gif');
+  assert.equal(download.suggestedFilename(), '작품_1-anim-24x32-2x.gif');
   const gif = await decodeGifInPage(page, await download.path(), 1, [[probe.x * 2, probe.y * 2], [0, 0]]);
   assert.deepEqual([gif.frames, gif.w, gif.h], [4, 48, 64]);
   assert.equal(gif.loop, Infinity);

@@ -1,4 +1,4 @@
-// 걷기 시트 GIF 내보내기: 칸별로 자르고 → 배율 확대(보간 없음) → 끝없이 반복하는 GIF Blob
+// 캐릭터 시트 GIF 내보내기: 칸별로 자르고 → 배율 확대(보간 없음) → 끝없이 반복하는 GIF Blob
 import { sheetFrames, walkGifDelays, gifFileName } from '../core/exporter.js';
 import { encodeGif } from '../core/gif.js';
 

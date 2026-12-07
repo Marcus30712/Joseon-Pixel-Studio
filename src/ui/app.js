@@ -20,7 +20,7 @@ const MSG_SIZE = '가로와 세로는 8부터 256 사이 숫자여야 해요';
 const now = () => new Date().toISOString();
 const SHEET_FRAMES = 4;
 /** 새 작품 종류: [id, 이름, 가로, 세로] */
-const KINDS = [['iso', '쿼터뷰', 192, 192], ['icon', '아이콘 16×16', 16, 16], ['sheet', '걷기 시트 96×32', 96, 32]];
+const KINDS = [['iso', '쿼터뷰', 192, 192], ['icon', '아이콘 16×16', 16, 16], ['sheet', '캐릭터 시트 96×32', 96, 32]];
 
 const thumbOf = (raster) => fitRasterCanvas(raster, 64).toDataURL('image/png');
 
@@ -88,7 +88,7 @@ export async function startApp(root) {
       onMyPartMenu: (part) => myPartMenu(part),
       menuItems: () => [
         ['PNG 내보내기', () => ctl.openExport?.()],
-        ...(project.sheet ? [['GIF 내보내기 (걷기)', () => ctl.openGifExport?.()]] : []),
+        ...(project.sheet ? [['GIF 내보내기', () => ctl.openGifExport?.()]] : []),
         ['작품 파일 내보내기', () => deliverFile(jsonBlob(projectToFile(project)), `${safeFileStem(project.name)}.json`)],
         ['내 부품 파일 내보내기', exportMyParts],
       ],
@@ -157,7 +157,7 @@ export async function startApp(root) {
       },
       validate: (x) => {
         if (![x.w, x.h].every((n) => Number.isInteger(n) && n >= 8 && n <= 256)) return MSG_SIZE;
-        if (kind === 'sheet' && x.w % SHEET_FRAMES !== 0) return `걷기 시트는 가로가 ${SHEET_FRAMES}의 배수여야 해요`;
+        if (kind === 'sheet' && x.w % SHEET_FRAMES !== 0) return `캐릭터 시트는 가로가 ${SHEET_FRAMES}의 배수여야 해요`;
         return null;
       },
     });

@@ -15,7 +15,7 @@ async function newProjectOfKind(page, kindLabel) {
   await page.waitForFunction(() => window.__studio.editor);
 }
 
-const EXPECTED_COUNTS = { 물건: 13, 음식: 10, 의상: 18 };
+const EXPECTED_COUNTS = { 물건: 13, 음식: 10, 의상: 9 }; // 의상은 고르기 버튼으로 9개씩
 
 const projectInfo = (page) => page.evaluate(() => {
   const p = window.__studio.project();
@@ -27,7 +27,7 @@ test('new project dialog offers three kinds', async () => {
   const page = await openApp(ctx, server.url);
   await page.locator('button[data-action="new"]').tap();
   const labels = await page.locator('.dialog .kinds button').allTextContents();
-  assert.deepEqual(labels, ['쿼터뷰', '아이콘 16×16', '걷기 시트 96×32']);
+  assert.deepEqual(labels, ['쿼터뷰', '아이콘 16×16', '캐릭터 시트 96×32']);
   await page.locator('.dialog button', { hasText: '취소' }).tap();
   await newProjectOfKind(page, null);
   assert.deepEqual(await projectInfo(page), { w: 192, h: 192, view: 'iso', sheet: null, guide: true });
@@ -46,7 +46,7 @@ test('icon project is flat with the guide off', async () => {
 test('walk sheet project shows an animated frame preview', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
-  await newProjectOfKind(page, '걷기 시트 96×32');
+  await newProjectOfKind(page, '캐릭터 시트 96×32');
   assert.deepEqual(await projectInfo(page), { w: 96, h: 32, view: 'flat', sheet: { frameW: 24, frameH: 32, frames: 4 }, guide: false });
   const preview = page.locator('.sheet-preview');
   assert.equal(await preview.isVisible(), true);
@@ -63,7 +63,7 @@ test('walk sheet project shows an animated frame preview', async () => {
 test('preview follows edits', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
-  await newProjectOfKind(page, '걷기 시트 96×32');
+  await newProjectOfKind(page, '캐릭터 시트 96×32');
   await page.locator('.sheet-preview').tap(); // 멈춰 두고도 그리면 바로 따라와야 한다
   await page.evaluate(() => {
     const ed = window.__studio.editor;
@@ -80,7 +80,7 @@ test('preview follows edits', async () => {
 test('sheet preview disappears when the canvas no longer fits the sheet', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
-  await newProjectOfKind(page, '걷기 시트 96×32');
+  await newProjectOfKind(page, '캐릭터 시트 96×32');
   await page.evaluate(() => window.__studio.editor.resizeCanvas(98, 32));
   await page.waitForFunction(() => document.querySelector('.sheet-preview').hidden);
   assert.equal((await projectInfo(page)).sheet, null);
@@ -129,7 +129,7 @@ test('a food part lands in the middle of an icon project', async () => {
 test('body and clothes stack on a walk sheet from the top-left corner', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
-  await newProjectOfKind(page, '걷기 시트 96×32');
+  await newProjectOfKind(page, '캐릭터 시트 96×32');
   await page.locator('.parts-tabs button', { hasText: '의상' }).tap();
   for (const name of ['기본 몸', '농부 바지저고리', '삿갓']) await page.locator(`.parts-thumbs button[title="${name}"]`).tap();
   const layers = await page.evaluate(() => window.__studio.project().layers.slice(1).map((l) => [l.name, l.x, l.y]));
@@ -157,7 +157,7 @@ test('the walk preview keeps the frame proportions for custom sheet sizes', asyn
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
   await page.locator('button[data-action="new"]').tap();
-  await page.locator('.dialog .kinds button', { hasText: '걷기 시트' }).tap();
+  await page.locator('.dialog .kinds button', { hasText: '캐릭터 시트' }).tap();
   await page.locator('.dialog input[name="w"]').fill('128');
   await page.locator('.dialog button.primary').tap();
   await page.waitForFunction(() => window.__studio.editor);
@@ -175,7 +175,7 @@ test('the walk preview timer runs only while the project is a walk sheet', async
   assert.equal(await running(), 'false');
   await page.locator('.topbar .back').tap();
   await page.locator('.list-screen').waitFor();
-  await newProjectOfKind(page, '걷기 시트 96×32');
+  await newProjectOfKind(page, '캐릭터 시트 96×32');
   assert.equal(await running(), 'true');
   await page.evaluate(() => window.__studio.editor.resizeCanvas(98, 32));
   await page.waitForFunction(() => document.querySelector('.sheet-preview').dataset.running === 'false');
@@ -188,9 +188,9 @@ test('size dialogs stay open and explain a wrong number', async () => {
   const ctx = await browser.newContext(PHONE);
   const page = await openApp(ctx, server.url);
   const error = page.locator('.dialog .form-error');
-  // 새 작품: 걷기 시트 가로가 4의 배수가 아니면
+  // 새 작품: 캐릭터 시트 가로가 4의 배수가 아니면
   await page.locator('button[data-action="new"]').tap();
-  await page.locator('.dialog .kinds button', { hasText: '걷기 시트' }).tap();
+  await page.locator('.dialog .kinds button', { hasText: '캐릭터 시트' }).tap();
   await page.locator('.dialog input[name="w"]').fill('90');
   await page.locator('.dialog button.primary').tap();
   assert.equal(await page.locator('.dialog').isVisible(), true);
@@ -253,5 +253,32 @@ test('a project saved by v0.1 (no view, no sheet) opens as a quarter-view projec
   await page.locator('.parts-thumbs button[title="큰 항아리"]').tap();
   const layer = await page.evaluate(() => ({ name: window.__studio.activeLayer().name, painted: window.__studio.paintedCount() > 100 }));
   assert.deepEqual(layer, { name: '큰 항아리', painted: true });
+  await ctx.close();
+});
+
+test('the 의상 tab shows nine parts per motion and facing', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await openApp(ctx, server.url);
+  await newProjectOfKind(page, null);
+  await page.locator('.parts-tabs button', { hasText: '의상' }).tap();
+  const filter = page.locator('.cloth-filter button');
+  assert.deepEqual(await filter.allTextContents(), ['걷기', '휘두르기', '앞', '뒤']);
+  const titles = () => page.locator('.parts-thumbs button.part').evaluateAll((bs) => bs.map((b) => b.title));
+  const views = [
+    [null, (t) => !t.includes('(')],
+    ['휘두르기', (t) => t.endsWith('(휘두르기)')],
+    ['뒤', (t) => t.endsWith('(휘두르기·뒤)')],
+    ['걷기', (t) => t.endsWith('(뒤)')],
+    ['앞', (t) => !t.includes('(')],
+  ];
+  for (const [tap, ok] of views) {
+    if (tap) await filter.filter({ hasText: new RegExp(`^${tap}$`) }).tap();
+    const list = await titles();
+    assert.equal(list.length, 9, `${tap}: ${list}`);
+    assert.ok(list.every(ok), `${tap}: ${list}`);
+  }
+  // 다른 탭에는 고르기 버튼이 없다
+  await page.locator('.parts-tabs button', { hasText: '물건' }).tap();
+  assert.equal(await page.locator('.cloth-filter').count(), 0);
   await ctx.close();
 });

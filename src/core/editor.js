@@ -14,7 +14,7 @@ import { createCompositor } from './compositor.js';
 export const NOTICE_HIDDEN = '숨긴 층에는 그릴 수 없어요';
 export const NOTICE_TRANSPARENT = '투명한 곳이에요';
 export const NOTICE_LAST_LAYER = '층이 하나는 있어야 해요';
-export const NOTICE_SHEET_LOST = '가로가 4의 배수가 아니라 걷기 시트 칸이 풀렸어요. ↩ 되돌리기로 돌아갈 수 있어요';
+export const NOTICE_SHEET_LOST = '가로가 4의 배수가 아니라 캐릭터 시트 칸이 풀렸어요. ↩ 되돌리기로 돌아갈 수 있어요';
 
 const DRAW_TOOLS = new Set(['pencil', 'eraser', 'fill', 'line', 'move']);
 
@@ -180,7 +180,7 @@ export function createEditor({
       const layer = getActiveLayer(p);
       if (!layer) return;
       const before = snapshot(p, [layer.id]);
-      // 걷기 시트는 칸마다 뒤집는다 (늘어나는 부품 층은 칸 수 조절을 위해 통째로)
+      // 캐릭터 시트는 칸마다 뒤집는다 (늘어나는 부품 층은 칸 수 조절을 위해 통째로)
       const stretchy = layer.part && layer.part.spans != null;
       if (p.sheet && !stretchy) flipLayerInFrames(layer, p.sheet.frameW);
       else flipLayer(layer);

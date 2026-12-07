@@ -69,6 +69,10 @@ canvas.art.panning { cursor: grabbing; }
 .parts-tabs { display: flex; gap: 4px; padding: 6px 6px 0; overflow-x: auto; scrollbar-width: none; }
 .parts-tabs button { flex: none; height: 32px; padding: 0 12px; font-size: 13px; border-radius: 16px; }
 .parts-tabs button.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.cloth-filter { display: flex; gap: 4px; padding: 6px 6px 0; }
+.cloth-filter button { height: 30px; padding: 0 12px; font-size: 13px; border-radius: 15px; }
+.cloth-filter button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cloth-filter .gap { width: 10px; }
 .parts-thumbs { display: flex; gap: 6px; padding: 6px; overflow-x: auto; min-height: 76px; scrollbar-width: thin; }
 .parts-thumbs .part { -webkit-touch-callout: none; user-select: none; flex: none; width: 64px; height: 64px; padding: 2px; display: grid; grid-template-rows: 1fr auto; place-items: center; }
 .parts-thumbs .part .label { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; }

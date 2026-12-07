@@ -58,7 +58,7 @@ test('sheetFrames cuts a walk sheet into scaled frames; names and delays for 8 f
   assert.equal(frames[1].data[10 * 48 + 12], RED);
   assert.equal(frames[1].data[11 * 48 + 13], RED);
   assert.equal(frames[0].data.filter(Boolean).length, 0);
-  assert.equal(gifFileName(p.name, 24, 32, 2), '걷기__1-walk-24x32-2x.gif');
+  assert.equal(gifFileName(p.name, 24, 32, 2), '걷기__1-anim-24x32-2x.gif');
   const d = walkGifDelays(4);
   assert.equal(d.length, 4);
   assert.equal(d.reduce((a, b) => a + b, 0), 50); // 4장 0.5초 = 1초 8장

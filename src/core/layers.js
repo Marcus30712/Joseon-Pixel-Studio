@@ -61,7 +61,7 @@ export function flipLayer(layer) {
 }
 
 /**
- * 걷기 시트용 뒤집기: 그림판 x를 frameW 칸으로 나눠 칸마다 제자리에서 좌우로 뒤집는다.
+ * 캐릭터 시트용 뒤집기: 그림판 x를 frameW 칸으로 나눠 칸마다 제자리에서 좌우로 뒤집는다.
  * 통째로 뒤집으면 칸 순서까지 거꾸로 되어 걷는 순서가 뒤바뀐다.
  */
 export function flipLayerInFrames(layer, frameW) {
