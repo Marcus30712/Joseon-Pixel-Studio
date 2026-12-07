@@ -1,5 +1,6 @@
 // PNG로 내보내기 전 계산: 배율 확대 RGBA, 파일 이름
 import { pxToRgba } from './color.js';
+import { createRaster, flipRasterX } from './raster.js';
 
 export function scaleToRgba(raster, scale) {
   const width = raster.w * scale;
@@ -68,4 +69,25 @@ export function gifFileName(name, frameW, frameH, scale) {
 export function turnGifFileName(name, frameW, frameH, scale) {
   const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '물건';
   return `${safe}-turn-${frameW}x${frameH}-${scale}x.gif`;
+}
+
+/** 가축 움직임 파일 이름: 이름-동작-칸크기-배율.gif / .png (PNG는 가로 띠) */
+export function motionFileName(name, action, frameW, frameH, scale, ext) {
+  const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '가축';
+  return `${safe}-${action}-${frameW}x${frameH}-${scale}x.${ext}`;
+}
+
+/** 같은 크기의 장들을 왼쪽부터 가로로 한 줄 (게임 엔진용 PNG 띠) */
+export function framesStrip(frames) {
+  const { w, h } = frames[0];
+  const out = createRaster(w * frames.length, h);
+  frames.forEach((f, i) => {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.data[y * out.w + i * w + x] = f.data[y * w + x];
+  });
+  return out;
+}
+
+/** 내보낼 움직임 장들: 층을 좌우 뒤집었으면 장마다 뒤집는다 (놓은 그림과 같은 방향) */
+export function motionFrames(motion, flipX) {
+  return flipX ? motion.frames.map(flipRasterX) : motion.frames;
 }

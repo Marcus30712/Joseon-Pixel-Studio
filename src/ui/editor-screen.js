@@ -15,13 +15,13 @@ import { createSheetPreview } from './sheet-preview.js';
 import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
-import { exportPng } from './export-png.js';
-import { exportGif, exportTurnGif } from './export-gif.js';
-import { turntableFor, hasTurntable } from '../parts/turntable-models.js';
+import { exportPng, exportMotionPng } from './export-png.js';
+import { exportGif, exportTurnGif, exportMotionGif } from './export-gif.js';
+import { turntableFor, hasTurntable, motionFor, hasMotion } from '../parts/turntable-models.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.10.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -241,6 +241,9 @@ export function openEditor(root, project, hooks) {
       if (active?.part && hasTurntable(active.part.partId)) {
         controls.append(h('button', { type: 'button', 'data-action': 'turn-gif', onclick: () => openTurnExport(active) }, '돌리기 GIF'));
       }
+      if (active?.part && hasMotion(active.part.partId)) {
+        controls.append(h('button', { type: 'button', 'data-action': 'motion-gif', onclick: () => openMotionExport(active) }, '움직임 GIF'));
+      }
       controls.append(
         h('button', { type: 'button', 'data-action': 'flip', onclick: () => editor.flipActive() }, '좌우 뒤집기'),
         h('button', { type: 'button', 'data-action': 'save-part', onclick: () => saveMyPart() }, '내 부품으로 저장'),
@@ -329,6 +332,38 @@ export function openEditor(root, project, hooks) {
     });
   }
 
+  let motionAction = 'walk';
+  const MOTION_LABEL = { walk: '걷기', tail: '꼬리 흔들기' };
+  /** 가축 움직임: 걷기·꼬리 흔들기 4장을 GIF 또는 PNG 가로 띠로 */
+  function openMotionExport(layer) {
+    if (!hasMotion(layer.part.partId)) return;
+    openSheet('움직임 GIF', (body, api) => {
+      const mo = motionFor(layer.part.partId, motionAction);
+      const actions = h('div', { class: 'scales' }, Object.entries(MOTION_LABEL).map(([a, label]) => h('button', {
+        type: 'button', 'data-motion': a, class: a === motionAction ? 'active' : '',
+        onclick: () => { motionAction = a; api.refresh(); },
+      }, label)));
+      const scales = h('div', { class: 'scales' }, [1, 2, 4, 8].map((s) => h('button', {
+        type: 'button', 'data-scale': s, class: s === exportScale ? 'active' : '',
+        onclick: () => { exportScale = s; api.refresh(); },
+      }, `${s}배`)));
+      const save = async (make) => {
+        const out = await make(layer.name, motionAction, mo, exportScale, Boolean(layer.flipX));
+        await deliverFile(out.blob, out.fileName);
+        api.close();
+        showNotice(`${out.fileName} 저장`);
+      };
+      body.append(...[ // (DOM append는 null을 "null" 글자로 넣으므로 빈 칸은 걸러 낸다)
+        h('h3', {}, '동작'), actions,
+        h('h3', {}, '배율'), scales,
+        h('p', { class: 'muted' }, `${mo.frameW * exportScale} × ${mo.frameH * exportScale} 도트 · 4장 · 제자리에서 반복 · 투명 배경. PNG 띠는 4장을 가로로 늘어놓아요.`),
+        layer.edited ? h('p', { class: 'muted' }, '연필로 손본 부분은 들어가지 않아요. 원래 부품 모양으로 움직여요.') : null,
+        h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-motion-gif', onclick: () => save(exportMotionGif) }, 'GIF 저장'),
+        h('button', { type: 'button', class: 'wide', 'data-action': 'export-motion-png', onclick: () => save(exportMotionPng) }, 'PNG 띠 저장'),
+      ].filter(Boolean));
+    });
+  }
+
   /** 물건 층을 45°씩 8장 돌려 GIF로 */
   function openTurnExport(layer) {
     const turn = turntableFor(layer.part.partId);
@@ -338,7 +373,7 @@ export function openEditor(root, project, hooks) {
         type: 'button', 'data-scale': s, class: s === exportScale ? 'active' : '',
         onclick: () => { exportScale = s; api.refresh(); },
       }, `${s}배`)));
-      body.append(
+      body.append(...[ // (DOM append는 null을 "null" 글자로 넣으므로 빈 칸은 걸러 낸다)
         h('h3', {}, '배율'), scales,
         h('p', { class: 'muted' }, `${turn.frameW * exportScale} × ${turn.frameH * exportScale} 도트 · 45°씩 8장 · 1초에 한 바퀴 · 투명 배경`),
         layer.edited ? h('p', { class: 'muted' }, '연필로 손본 부분은 들어가지 않아요. 원래 부품 모양으로 돌아요.') : null,
@@ -347,7 +382,8 @@ export function openEditor(root, project, hooks) {
           await deliverFile(out.blob, out.fileName);
           api.close();
           showNotice(`${out.fileName} 저장`);
-        } }, 'GIF 저장'));
+        } }, 'GIF 저장'),
+      ].filter(Boolean));
     });
   }
 

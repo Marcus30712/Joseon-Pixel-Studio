@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderTurntable, TURN_FRAMES } from '../../src/core/turntable.js';
+import { renderTurntable, renderPoses, TURN_FRAMES } from '../../src/core/turntable.js';
 import { TURNTABLE_MODELS, turntableFor, hasTurntable } from '../../src/parts/turntable-models.js';
 import { THING_PARTS } from '../../src/parts/things.js';
 import { MORE_THING_PARTS } from '../../src/parts/more-things.js';
@@ -154,4 +154,19 @@ test('a sloped roof sheet gets its color from (s, t)', () => {
   const hex = hexOf(t.frames[0]);
   assert.ok([...family('장단', '적', '석간주')].some((x) => hex.has(x)), 'upper half red');
   assert.ok([...family('청', '삼청')].some((x) => hex.has(x)), 'lower half blue');
+});
+
+// ── v0.10.0: 같은 방향에서 자세만 바꿔 여러 장 (가축 걷기·꼬리) ──
+test('renderPoses draws each pose from the frame-0 direction on one shared frame size', () => {
+  const t = renderPoses((m, i) => { m.box(0, 4, 0, 4, 0, 4, () => '나무'); m.box(6 + i * 2, 8 + i * 2, 0, 2, 0, 2, () => '적'); }, { center: [5, 2], count: 4 });
+  assert.equal(t.frames.length, 4);
+  for (const f of t.frames) assert.deepEqual([f.w, f.h], [t.frameW, t.frameH]);
+  const key = (f) => mask(f).join('');
+  assert.equal(new Set(t.frames.map(key)).size, 4, 'the moving block changes every frame');
+  // 움직이지 않는 상자는 장마다 같은 자리, 원점은 0번 장 돌리기와 같은 방식
+  const still = renderPoses((m) => { m.box(0, 4, 0, 4, 0, 4, () => '나무'); }, { center: [2, 2], count: 3 });
+  assert.equal(new Set(still.frames.map(key)).size, 1);
+  const turn = renderTurntable((m) => { m.box(0, 4, 0, 4, 0, 4, () => '나무'); }, { center: [2, 2], frames: 1 });
+  assert.deepEqual(Array.from(still.frames[0].data), Array.from(turn.frames[0].data));
+  assert.deepEqual(still.origin, turn.origin);
 });
