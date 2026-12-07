@@ -19,7 +19,7 @@ import { exportGif } from './export-gif.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -267,7 +267,7 @@ export function openEditor(root, project, hooks) {
         onclick: () => { exportScale = s; api.refresh(); },
       }, `${s}배`)));
       body.append(
-        h('h3', {}, '배율 (Godot에는 1배)'), scales, name, size,
+        h('h3', {}, '배율 (게임에는 보통 1배)'), scales, name, size,
         h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-png', onclick: async () => {
           try {
             const { blob, fileName } = await exportPng(project, editor.composite(), exportScale);
@@ -292,7 +292,7 @@ export function openEditor(root, project, hooks) {
       }, `${s}배`)));
       body.append(
         h('h3', {}, '배율'), scales, size,
-        h('p', { class: 'muted' }, '걷는 모습을 보여 줄 때 쓰세요. Godot에는 PNG 시트가 맞아요.'),
+        h('p', { class: 'muted' }, '걷는 모습을 보여 줄 때 쓰세요. 게임 엔진에는 PNG 시트가 맞아요.'),
         h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-gif', onclick: async () => {
           let out;
           try {

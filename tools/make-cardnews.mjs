@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, PHONE, openApp } from '../tests/e2e/helpers.js';
 
-const NAMES = ['01-cover', '02-sets', '03-giwa-set', '04-edit', '05-godot'];
+const NAMES = ['01-cover', '02-sets', '03-giwa-set', '04-edit', '05-export'];
 mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
 mkdirSync(new URL('../docs/cardnews/', import.meta.url), { recursive: true });
 

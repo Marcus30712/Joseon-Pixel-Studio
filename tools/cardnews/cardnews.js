@@ -9,7 +9,7 @@ import { ALL_PARTS } from '../../src/parts/index.js';
 import { SHEET } from '../../src/parts/clothing.js';
 import { rasterToCanvas } from '../../src/ui/raster-canvas.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const URL_TEXT = 'marcus30712.github.io/Joseon-Pixel-Studio';
 const TOTAL = 5;
 const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));
@@ -218,15 +218,15 @@ function grid(ids, cols) {
     </div>`);
 }
 
-// ---- 5. Godot로 ----
+// ---- 5. 내보내기 ----
 {
   const el = card(5, 'godot', `
     <p class="kicker">내보내기</p>
-    <h2>PNG 한 장이면 Godot로</h2>
+    <h2>PNG 한 장이면 게임으로</h2>
     <div class="flow">
       <div class="box"><span class="n">STEP 1</span><h3>⋯ → PNG 내보내기</h3><p>배율 1배로 저장. 폰에서는 공유 창의 '이미지 저장'.</p></div>
-      <div class="box"><span class="n">STEP 2</span><h3>투명 배경 그대로</h3><p>그림판 크기 그대로라 기준점이 같아요. 걷기 시트는 Sprite2D hframes = 4.</p></div>
-      <div class="box"><span class="n">STEP 3</span><h3>Godot에서 Nearest</h3><p>텍스처 필터를 Nearest로 두면 도트가 또렷해요.</p></div>
+      <div class="box"><span class="n">STEP 2</span><h3>투명 배경 그대로</h3><p>그림판 크기 그대로라 기준점이 같아요. 걷기 시트는 가로 4칸으로 잘라 써요.</p></div>
+      <div class="box"><span class="n">STEP 3</span><h3>엔진에서 Nearest</h3><p>Godot 같은 게임 엔진의 텍스처 필터를 Nearest로 두면 도트가 또렷해요.</p></div>
       <div class="checker" data-slot="png"></div>
     </div>
     <div class="more"><div class="title">그리고</div><div class="badges">
