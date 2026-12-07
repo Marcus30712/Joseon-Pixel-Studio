@@ -31,7 +31,8 @@ export async function startServer() {
   return { url: `http://127.0.0.1:${port}/`, close: () => new Promise((r) => server.close(r)) };
 }
 
-export const launch = () => chromium.launch();
+// UTF-8 로캘이 없으면 Chromium(리눅스)이 한글 다운로드 파일 이름을 'download'로 바꾼다.
+export const launch = () => chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } });
 
 export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 export const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };

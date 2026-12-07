@@ -12,6 +12,7 @@ import { showNotice, confirmDialog, formDialog } from './notice.js';
 import { fitRasterCanvas } from './raster-canvas.js';
 import { deliverFile, jsonBlob, safeFileStem } from './files.js';
 import { h, newId } from './dom.js';
+import { registerServiceWorker } from './pwa.js';
 
 const E2E = new URLSearchParams(location.search).has('e2e');
 const STATUS = { saving: '저장 중…', saved: '저장됨', error: '저장 실패' };
@@ -239,6 +240,7 @@ export async function startApp(root) {
   window.addEventListener('pagehide', flushNow);
 
   await showList();
+  registerServiceWorker();
 
   if (E2E) {
     exposeForTests(() => current, {

@@ -173,3 +173,17 @@ canvas.thumb { width: 44px; height: 44px; image-rendering: pixelated; }
 .presets { display: flex; gap: 6px; margin: 8px 0 0; }
 .presets button { flex: 1; height: 40px; font-size: 13px; }
 .menu-item.danger { color: var(--danger); }
+
+/* ---------- 내보내기·새 버전 ---------- */
+.scales { display: flex; gap: 8px; }
+.scales button { flex: 1; height: 48px; font-weight: 700; }
+.scales button.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.file-name { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; margin: 14px 0 2px; }
+.muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+button.wide { width: 100%; height: 50px; }
+.update-bar {
+  position: fixed; left: 50%; bottom: calc(12px + var(--safe-bottom)); transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.update-bar button { height: 40px; padding: 0 14px; }

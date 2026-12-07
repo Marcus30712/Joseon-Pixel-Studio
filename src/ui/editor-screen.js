@@ -13,6 +13,9 @@ import { createCanvasView } from './canvas-view.js';
 import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
+import { exportPng } from './export-png.js';
+import { deliverFile } from './files.js';
+import { exportFileName } from '../core/exporter.js';
 
 export const APP_VERSION = '0.1.0';
 
@@ -249,6 +252,30 @@ export function openEditor(root, project, hooks) {
     });
   }
 
+  let exportScale = 1;
+  function openExport() {
+    openSheet('PNG 내보내기', (body, api) => {
+      const name = h('p', { class: 'file-name' }, exportFileName(project.name, project.width, project.height, exportScale));
+      const size = h('p', { class: 'muted' }, `${project.width * exportScale} × ${project.height * exportScale} 도트, 투명 배경`);
+      const scales = h('div', { class: 'scales' }, [1, 2, 4, 8].map((s) => h('button', {
+        type: 'button', 'data-scale': s, class: s === exportScale ? 'active' : '',
+        onclick: () => { exportScale = s; api.refresh(); },
+      }, `${s}배`)));
+      body.append(
+        h('h3', {}, '배율 (Godot에는 1배)'), scales, name, size,
+        h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-png', onclick: async () => {
+          try {
+            const { blob, fileName } = await exportPng(project, editor.composite(), exportScale);
+            await deliverFile(blob, fileName);
+            api.close();
+            showNotice(`${fileName} 저장`);
+          } catch {
+            showNotice('PNG를 만들지 못했어요');
+          }
+        } }, 'PNG 저장'));
+    });
+  }
+
   titleBtn.addEventListener('click', async () => {
     const v = await formDialog({ title: '작품 이름', fields: [{ name: 'name', label: '이름', value: project.name }] });
     if (v && v.name.trim()) {
@@ -338,6 +365,7 @@ export function openEditor(root, project, hooks) {
     project,
     setStatus(text) { status.textContent = text; status.dataset.state = text; },
     refreshParts() { renderThumbs(); },
+    openExport,
     close() {
       closeSheet();
       ro.disconnect();
