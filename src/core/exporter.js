@@ -64,3 +64,8 @@ export function gifFileName(name, frameW, frameH, scale) {
   const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '작품';
   return `${safe}-anim-${frameW}x${frameH}-${scale}x.gif`;
 }
+
+export function turnGifFileName(name, frameW, frameH, scale) {
+  const safe = String(name ?? '').replace(/[^\p{L}\p{N}_-]/gu, '_') || '물건';
+  return `${safe}-turn-${frameW}x${frameH}-${scale}x.gif`;
+}
