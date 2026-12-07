@@ -1,4 +1,5 @@
-// 카드뉴스 5장: 앱의 부품·팔레트로 그림을 직접 그린다 (README용 가로 1200×675)
+// 카드뉴스 5장: 주제는 '조선 도트 에셋'. 그림은 앱의 부품·팔레트로 직접 그린다 (README용 가로 1200×675)
+// 앱에 아직 없는 세트(물건·의상·음식)는 그림을 지어내지 않고 '다음 세트'로만 표시한다.
 import { createProject } from '../../src/core/project.js';
 import { placePart, compositeLayers, moveLayer, nudgeVector } from '../../src/core/layers.js';
 import { createRaster, trimRaster } from '../../src/core/raster.js';
@@ -65,33 +66,64 @@ function card(n, cls, html) {
 }
 const slot = (el, name) => el.querySelector(`[data-slot="${name}"]`);
 
+// 부품 세트(카테고리). now = 지금 앱에 있는 세트
+const SETS = [
+  { key: 'build', name: '건물', hanja: '家', now: '기와집 세트', next: '' },
+  { key: 'thing', name: '물건', hanja: '物', now: '', next: '살림살이·소품' },
+  { key: 'cloth', name: '의상', hanja: '衣', now: '', next: '한복·관모' },
+  { key: 'food', name: '음식', hanja: '食', now: '', next: '떡·상차림' },
+];
+
 // ---- 1. 표지 ----
 {
+  const tiles = SETS.map((c) => `
+    <div class="tile ${c.now ? 'now' : 'next'}">
+      <span class="hanja">${c.hanja}</span>
+      <div class="tile-art" data-slot="tile-${c.key}"></div>
+      <div class="tile-foot"><strong>${c.name}</strong><span class="badge">${c.now ? '지금' : '다음 세트'}</span></div>
+    </div>`).join('');
   const el = card(1, 'cover', `
     <div>
       <p class="kicker">v${VERSION} · 설치 없는 웹앱</p>
       <h1>조선 픽셀<br>스튜디오</h1>
-      <p class="tagline">폰으로 짓는 조선 기와집 도트</p>
+      <p class="tagline">폰으로 만드는 조선 도트 에셋</p>
       <div class="steps">
-        <span class="chip"><b>1</b>부품을 찍어 조립</span>
+        <span class="chip"><b>1</b>부품 조립</span>
         <span class="chip"><b>2</b>연필로 다듬기</span>
         <span class="chip"><b>3</b>PNG로 게임에</span>
       </div>
     </div>
-    <div class="art" data-slot="art"></div>
+    <div class="tiles">${tiles}</div>
     <p class="url">폰에서 열기 · <strong>${URL_TEXT}</strong></p>`);
-  slot(el, 'art').append(pix(trimmed(house(3, 4, true)), 4));
+  slot(el, 'tile-build').append(pix(trimmed(house(2, 4)), 1.5)); // 2배 저장이라 장치 픽셀 3배 = 정수 배율
 }
 
-// ---- 2. 단계별 조립 ----
+// ---- 2. 조선의 무엇이든 ----
+{
+  const rows = SETS.map((c) => `
+    <div class="set ${c.now ? 'now' : 'next'}">
+      <span class="hanja">${c.hanja}</span>
+      <h3>${c.name}</h3>
+      <p class="state">${c.now ? `지금 · ${c.now}` : '다음 세트'}</p>
+      <p class="desc">${c.now ? '부품 9개 · 1~5칸' : c.next}</p>
+    </div>`).join('');
+  card(2, 'sets-card', `
+    <p class="kicker">부품 세트</p>
+    <h2>조선의 무엇이든, 도트로</h2>
+    <p class="sub">건물부터 시작해 물건·의상·음식 세트가 차례로 이어져요.</p>
+    <div class="sets">${rows}</div>
+    <div class="mine"><b>세트가 나오기 전에도</b> 직접 그려서 <b>'내 부품'</b>으로 저장하면 몇 번이든 다시 찍어 쓸 수 있어요.</div>`);
+}
+
+// ---- 3. 첫 세트: 기와집 ----
 {
   const full = house(3, 4);
   const box = trimRaster(full);
   const frame = (stage) => crop(house(3, stage), box.ox, box.oy, box.raster.w, box.raster.h);
-  const el = card(2, 'assemble', `
-    <p class="kicker">부품 조립</p>
+  const el = card(3, 'assemble', `
+    <p class="kicker">첫 번째 부품 세트 · 기와집</p>
     <h2>부품을 탭하면, 집이 지어져요</h2>
-    <p class="sub">기준점에 맞춰 놓이니까 순서대로 탭만 하면 맞물려요. 문·창은 ↗ 버튼으로 한 칸씩 옮겨요.</p>
+    <p class="sub">기준점에 맞춰 놓여서 순서대로 탭하면 맞물려요. 지붕·벽·기단·툇마루는 1~5칸으로 늘어나요.</p>
     <div class="steps4">
       <div class="step"><div class="frame" data-slot="s1"></div><div class="cap"><b>1</b>돌 기단</div></div>
       <div class="arrow">→</div>
@@ -102,20 +134,6 @@ const slot = (el, name) => el.querySelector(`[data-slot="${name}"]`);
       <div class="step"><div class="frame" data-slot="s4"></div><div class="cap"><b>4</b>맞배 기와지붕</div></div>
     </div>`);
   for (let s = 1; s <= 4; s++) slot(el, `s${s}`).append(pix(frame(s), 2));
-}
-
-// ---- 3. 칸 수 ----
-{
-  const el = card(3, 'span-card', `
-    <p class="kicker">칸 수 바꾸기</p>
-    <h2>칸 수만 바꾸면 길어져요</h2>
-    <p class="sub">지붕·벽·기단·툇마루가 1칸부터 5칸까지 함께 늘어나요. 다듬은 뒤 바꿀 땐 먼저 물어봐요.</p>
-    <div class="spans">
-      <div class="item"><div data-slot="k1"></div><div class="label">1칸</div></div>
-      <div class="item"><div data-slot="k3"></div><div class="label">3칸 · 기본</div></div>
-      <div class="item"><div data-slot="k5"></div><div class="label">5칸</div></div>
-    </div>`);
-  for (const k of [1, 3, 5]) slot(el, `k${k}`).append(pix(trimmed(house(k, 4)), 2));
 }
 
 // ---- 4. 폰에서 다듬기 ----

@@ -1,11 +1,11 @@
-// README용 카드뉴스 5장을 docs/cardnews/에 PNG로 만든다.
+// README용 카드뉴스 5장(주제: 조선 도트 에셋)을 docs/cardnews/에 PNG로 만든다.
 // 실행: node tools/make-cardnews.mjs   (npm install로 Playwright가 설치돼 있어야 함)
 // 1) 앱을 폰 크기로 열어 3칸 기와집을 조립한 편집 화면을 찍고 (out/cardnews-editor.png)
 // 2) tools/cardnews/cardnews.html 을 열어 카드마다 2배 크기 PNG로 찍는다.
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, PHONE, openApp } from '../tests/e2e/helpers.js';
 
-const NAMES = ['01-cover', '02-assemble', '03-spans', '04-edit', '05-godot'];
+const NAMES = ['01-cover', '02-sets', '03-giwa-set', '04-edit', '05-godot'];
 mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
 mkdirSync(new URL('../docs/cardnews/', import.meta.url), { recursive: true });
 
