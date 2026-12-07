@@ -33,15 +33,38 @@ h2 { font-family: var(--serif); font-weight: 900; font-size: 50px; line-height: 
 .pix { image-rendering: pixelated; display: block; }
 
 /* 1. 표지 */
-.cover { display: grid; grid-template-columns: 1fr 520px; align-items: center; }
+.cover { display: grid; grid-template-columns: 1fr 500px; align-items: center; gap: 24px; }
 .cover h1 { font-family: var(--serif); font-weight: 900; font-size: 76px; line-height: 1.08; margin: 0; color: var(--hanji); }
 .cover .tagline { font-size: 30px; margin: 20px 0 30px; color: var(--text); }
-.cover .steps { display: flex; gap: 10px; flex-wrap: wrap; }
+.cover .steps { display: flex; gap: 8px; flex-wrap: nowrap; }
+.cover .steps .chip { font-size: 19px; padding: 7px 14px; white-space: nowrap; }
 .chip { font-size: 20px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
 .chip b { color: var(--jangdan); margin-right: 6px; }
 .cover .url { position: absolute; left: 64px; bottom: 44px; font-size: 20px; color: var(--muted); }
 .cover .url strong { color: var(--hanji); font-weight: 500; }
-.cover .art { justify-self: center; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: -10px; }
+.tile { position: relative; height: 236px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.tile.next { border-style: dashed; background: rgba(255, 255, 255, 0.015); }
+.tile .hanja { position: absolute; right: 14px; top: -6px; font-family: var(--serif); font-weight: 900; font-size: 130px; line-height: 1; color: rgba(246, 240, 220, 0.07); }
+.tile.now .hanja { color: rgba(200, 85, 61, 0.16); }
+.tile-art { flex: 1; display: grid; place-items: center; position: relative; }
+.tile-foot { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 14px; }
+.tile-foot strong { font-family: var(--serif); font-size: 28px; color: var(--hanji); }
+.badge { font-size: 16px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.tile.now .badge { background: var(--jangdan); border-color: var(--jangdan); color: #fff; font-weight: 700; }
+
+/* 2. 부품 세트 */
+.sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; }
+.set { position: relative; overflow: hidden; height: 220px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); padding: 22px; }
+.set.next { border-style: dashed; background: rgba(255, 255, 255, 0.015); }
+.set .hanja { position: absolute; right: 10px; bottom: -22px; font-family: var(--serif); font-weight: 900; font-size: 150px; line-height: 1; color: rgba(246, 240, 220, 0.06); }
+.set.now .hanja { color: rgba(200, 85, 61, 0.18); }
+.set h3 { margin: 0; font-family: var(--serif); font-size: 36px; color: var(--hanji); }
+.set .state { margin: 12px 0 0; font-size: 20px; font-weight: 700; color: var(--muted); }
+.set.now .state { color: var(--jangdan); }
+.set .desc { position: relative; margin: 8px 0 0; font-size: 18px; color: var(--muted); line-height: 1.5; }
+.mine { margin-top: 26px; padding: 18px 22px; border-radius: 16px; background: rgba(79, 122, 90, 0.16); border: 1px solid rgba(79, 122, 90, 0.5); font-size: 22px; line-height: 1.5; }
+.mine b { color: var(--hanji); }
 
 /* 2. 조립 단계 */
 .steps4 { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 40px; }
