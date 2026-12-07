@@ -16,11 +16,12 @@ import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
 import { exportPng } from './export-png.js';
-import { exportGif } from './export-gif.js';
+import { exportGif, exportTurnGif } from './export-gif.js';
+import { turntableFor } from '../parts/turntable-models.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -237,6 +238,9 @@ export function openEditor(root, project, hooks) {
           h('output', {}, String(active.part.spans)),
           h('button', { type: 'button', 'data-action': 'spans-plus', 'aria-label': '칸 늘리기', onclick: () => changeSpans(1) }, '+')));
       }
+      if (active?.part && turntableFor(active.part.partId)) {
+        controls.append(h('button', { type: 'button', 'data-action': 'turn-gif', onclick: () => openTurnExport(active) }, '돌리기 GIF'));
+      }
       controls.append(
         h('button', { type: 'button', 'data-action': 'flip', onclick: () => editor.flipActive() }, '좌우 뒤집기'),
         h('button', { type: 'button', 'data-action': 'save-part', onclick: () => saveMyPart() }, '내 부품으로 저장'),
@@ -318,6 +322,28 @@ export function openEditor(root, project, hooks) {
             showNotice(e && e.message ? e.message : 'GIF를 만들지 못했어요');
             return;
           }
+          await deliverFile(out.blob, out.fileName);
+          api.close();
+          showNotice(`${out.fileName} 저장`);
+        } }, 'GIF 저장'));
+    });
+  }
+
+  /** 물건 층을 45°씩 8장 돌려 GIF로 */
+  function openTurnExport(layer) {
+    const turn = turntableFor(layer.part.partId);
+    if (!turn) return;
+    openSheet('돌리기 GIF', (body, api) => {
+      const scales = h('div', { class: 'scales' }, [1, 2, 4, 8].map((s) => h('button', {
+        type: 'button', 'data-scale': s, class: s === exportScale ? 'active' : '',
+        onclick: () => { exportScale = s; api.refresh(); },
+      }, `${s}배`)));
+      body.append(
+        h('h3', {}, '배율'), scales,
+        h('p', { class: 'muted' }, `${turn.frameW * exportScale} × ${turn.frameH * exportScale} 도트 · 45°씩 8장 · 1초에 한 바퀴 · 투명 배경`),
+        layer.edited ? h('p', { class: 'muted' }, '연필로 손본 부분은 들어가지 않아요. 원래 부품 모양으로 돌아요.') : null,
+        h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-turn-gif', onclick: async () => {
+          const out = exportTurnGif(layer.name, turn, exportScale);
           await deliverFile(out.blob, out.fileName);
           api.close();
           showNotice(`${out.fileName} 저장`);

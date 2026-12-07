@@ -141,3 +141,30 @@ test('GIF export: only on character sheets, 4 looping frames that match the shee
   assert.equal(gif.px[1][3], 0);
   await ctx.close();
 });
+
+test('turntable GIF: a placed thing spins in 8 frames; long walls have no button', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  // 돌담(늘어나는 부품)에는 버튼이 없다
+  await page.evaluate(() => window.__studio.editor.placePart('stone-wall'));
+  await page.locator('.tools button[data-action="layers"]').click();
+  assert.equal(await page.locator('.sheet button[data-action="turn-gif"]').count(), 0);
+  await page.locator('.sheet .sheet-close').click();
+  // 우물
+  await page.evaluate(() => window.__studio.editor.placePart('well'));
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="turn-gif"]').click();
+  await page.locator('.sheet button[data-scale="2"]').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.sheet button[data-action="export-turn-gif"]').click(),
+  ]);
+  const m = download.suggestedFilename().match(/^우물-turn-(\d+)x(\d+)-2x\.gif$/);
+  assert.ok(m, download.suggestedFilename());
+  const gif = await decodeGifInPage(page, await download.path(), 2, [[0, 0]]);
+  assert.deepEqual([gif.frames, gif.w, gif.h], [8, Number(m[1]) * 2, Number(m[2]) * 2]);
+  assert.equal(gif.loop, Infinity);
+  await ctx.close();
+});

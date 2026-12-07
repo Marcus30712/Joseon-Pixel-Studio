@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeGif, MSG_GIF_COLORS } from '../../src/core/gif.js';
-import { sheetFrames, gifFileName, walkGifDelays } from '../../src/core/exporter.js';
+import { sheetFrames, gifFileName, walkGifDelays, turnGifFileName } from '../../src/core/exporter.js';
 import { createProject } from '../../src/core/project.js';
 import { createRaster, setPx } from '../../src/core/raster.js';
 import { parseHex } from '../../src/core/color.js';
@@ -62,4 +62,8 @@ test('sheetFrames cuts a walk sheet into scaled frames; names and delays for 8 f
   const d = walkGifDelays(4);
   assert.equal(d.length, 4);
   assert.equal(d.reduce((a, b) => a + b, 0), 50); // 4장 0.5초 = 1초 8장
+});
+
+test('turntable GIF file name', () => {
+  assert.equal(turnGifFileName('큰 항아리', 20, 22, 4), '큰_항아리-turn-20x22-4x.gif');
 });
