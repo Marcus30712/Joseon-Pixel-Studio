@@ -4,6 +4,7 @@
 // 좌표: u = 정면 방향(오른쪽 위), v = 측면 깊이(왼쪽 위), z = 높이.
 // 화면: x = u − v, y = −(u + v)/2 − z  (2:1 쿼터뷰, 1칸 u=24 → x+24, y−12)
 // 세계 원점(0,0,0) = 집 정면·측면이 만나는 바닥 앞 모서리 = 부품 기준점.
+import { pathToFileURL } from 'node:url';
 import { mod, newCanvas, front, side, top, toGrid, writeGridsModule } from './iso-draw.mjs';
 import { HOUSE, DIMS } from '../src/parts/house-dims.js';
 
@@ -14,7 +15,7 @@ const ZT = BASE_Z + HOUSE.COLUMN_HEIGHT;   // 벽 위(도리 위)
 const Z_EAVE = ZT - 2;                     // 처마 끝
 const V_RIDGE = DEPTH / 2;
 const Z_RIDGE = Z_EAVE + (V_RIDGE + EAVE_OUT); // 기울기 1
-const roofZ = (v) => (v <= V_RIDGE ? Z_EAVE + (v + EAVE_OUT) : Z_RIDGE - (v - V_RIDGE));
+export const roofZ = (v) => (v <= V_RIDGE ? Z_EAVE + (v + EAVE_OUT) : Z_RIDGE - (v - V_RIDGE));
 const COLW = DIMS.COLUMN_W / 2;            // 기둥 반폭
 
 // ---- 지붕 ----
@@ -22,12 +23,12 @@ function lift(d, v) { // 처마 끝이 살짝 들리는 곡선 (d = 지붕 끝�
   const t = Math.max(0, 1 - d / VERGE_OUT);
   return 3 * t * t * Math.max(0, (V_RIDGE - v) / (V_RIDGE + EAVE_OUT));
 }
-function slopeColor(u, v) {
+export function slopeColor(u, v) {
   if (v < -EAVE_OUT + 1.5) return mod(u, 4) < 1 ? '연회' : '진회';       // 막새 줄
   if (v > V_RIDGE - 2) return '진회';
   return mod(u, 4) < 1 ? '진회' : (v > V_RIDGE - 5 ? '연회' : '회');   // 수키와 골
 }
-function drawRoof(cv, u0, u1, liftAt) {
+export function drawRoof(cv, u0, u1, liftAt) {
   top(cv, [u0, u1], [-EAVE_OUT, V_RIDGE], (u, v) => roofZ(v) + liftAt(u, v), slopeColor);
   // 처마 밑 (서까래 끝 단청)
   front(cv, -EAVE_OUT, [u0, u1], (u) => [Z_EAVE - 3 + liftAt(u, -EAVE_OUT), Z_EAVE + liftAt(u, -EAVE_OUT)],
@@ -51,7 +52,7 @@ function roofStart() {
   front(cv, V_RIDGE - 1.25, [-VERGE_OUT, -VERGE_OUT + 2], [Z_RIDGE, Z_RIDGE + RIDGE_H - 1], () => '백');
   return toGrid(cv);
 }
-function roofMiddle() {
+export function roofMiddle() {
   const cv = newCanvas();
   drawRoof(cv, 0, BAY, () => 0);
   return toGrid(cv);
@@ -188,7 +189,9 @@ const GRIDS = {
   daetdol: { pixels: daetdol() },
 };
 
-writeGridsModule('src/parts/giwa-house-grids.js',
+// 다른 생성기(draw-more-buildings.mjs)가 지붕·치수를 가져다 쓸 때는 파일을 쓰지 않는다
+export const GIWA = { Z0, ZT, Z_EAVE, V_RIDGE, Z_RIDGE, COLW, BAY, DEPTH, EAVE_OUT, VERGE_OUT, RIDGE_H, MARU_OUT, MARU_TOP, BASE_FRONT };
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeGridsModule('src/parts/giwa-house-grids.js',
   '// 자동 생성 파일: node tools/draw-giwa-parts.mjs\n'
   + '// 글자 하나 = 도트 하나, "." = 투명. origin = 세계 원점(집 바닥 앞 모서리)의 격자 좌표.\n'
   + '// 직접 고쳐도 되지만, 생성기를 다시 돌리면 덮어써진다.\n\n',

@@ -21,7 +21,7 @@ import { turntableFor, hasTurntable } from '../parts/turntable-models.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -30,7 +30,7 @@ const TOOLS = [
 const TOOL_KEYS = { b: 'pencil', e: 'eraser', g: 'fill', i: 'picker', l: 'line', v: 'move' };
 const TABS = [
   ['roof', '지붕'], ['wall', '벽·기둥'], ['opening', '문·창'],
-  ['base', '기단·마루'], ['thing', '물건'], ['food', '음식'], ['cloth', '의상'],
+  ['base', '기단·마루'], ['whole', '한 채'], ['thing', '물건'], ['food', '음식'], ['cloth', '의상'],
   ['etc', '기타'], ['mine', '내 부품'],
 ];
 const NUDGES = [['left', '←'], ['up', '↑'], ['right', '→'], ['down', '↓'], ['ne', '↗'], ['sw', '↙']];

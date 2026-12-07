@@ -133,6 +133,37 @@ export function createModel() {
         }
       }
     },
+    /**
+     * 휘거나 비스듬한 면(지붕 경사면·합각 삼각형): p(s, t) → [u, v, z], s·t는 0~1.
+     * 바깥쪽은 s가 커지는 쪽에서 t가 커지는 쪽으로 감은 오른손 방향. twoSided면 뒷면도 칠한다.
+     * color(s, t)
+     */
+    sheet(p, color, { twoSided = false } = {}) {
+      const len = (f) => { let l = 0; let a = f(0); for (let i = 1; i <= 8; i++) { const b = f(i / 8); l += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); a = b; } return l; };
+      const ls = Math.max(...[0, 0.5, 1].map((t) => len((s) => p(s, t))));
+      const lt = Math.max(...[0, 0.5, 1].map((s) => len((t) => p(s, t))));
+      const ns = Math.max(1, Math.ceil(ls / (STEP * 0.8)));
+      const nt = Math.max(1, Math.ceil(lt / (STEP * 0.8)));
+      const h = 1e-3;
+      for (let i = 0; i <= ns; i++) {
+        for (let j = 0; j <= nt; j++) {
+          const s = i / ns;
+          const t = j / nt;
+          const q = p(s, t);
+          const a0 = p(Math.max(0, s - h), t), a1 = p(Math.min(1, s + h), t);
+          const b0 = p(s, Math.max(0, t - h)), b1 = p(s, Math.min(1, t + h));
+          const du = [0, 1, 2].map((k) => a1[k] - a0[k]);
+          const dt = [0, 1, 2].map((k) => b1[k] - b0[k]);
+          let n = [du[1] * dt[2] - du[2] * dt[1], du[2] * dt[0] - du[0] * dt[2], du[0] * dt[1] - du[1] * dt[0]];
+          const nl = Math.hypot(...n);
+          if (nl < 1e-12) continue; // 삼각형 꼭짓점처럼 접힌 곳
+          n = n.map((k) => k / nl);
+          const c = col(color, s, t);
+          add(q[0], q[1], q[2], n[0], n[1], n[2], c);
+          if (twoSided) add(q[0], q[1], q[2], -n[0], -n[1], -n[2], c);
+        }
+      }
+    },
     /** 막대: p0→p1, 반지름 r. cap이 있으면 두 끝을 둥근 판으로 막는다: cap(d, phi) */
     rod(p0, p1, r, color, { cap } = {}) {
       const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
@@ -206,6 +237,7 @@ export function renderTurntable(build, { center, frames = TURN_FRAMES }) {
     }
     views.push(color);
   }
+  if (minX === Infinity) { minX = 0; minY = 0; maxX = 0; maxY = 0; } // 보이는 점이 하나도 없으면 빈 1×1
   const frameW = maxX - minX + 1;
   const frameH = maxY - minY + 1;
   const out = views.map((color) => {
