@@ -2,20 +2,11 @@
 import { fitZoom, centerView, screenToCanvas } from '../core/viewport.js';
 import { brushCells } from '../core/raster.js';
 import { pxToHex } from '../core/color.js';
+import { rasterToImageData } from './raster-canvas.js';
 
 const BG = '#14161c';
 const CHECK_A = '#262a35';
 const CHECK_B = '#30353f';
-
-/** 픽셀 버퍼 → ImageData (0xFFRRGGBB → RGBA 바이트, 리틀 엔디언) */
-function writeImage(raster, image) {
-  const out = new Uint32Array(image.data.buffer);
-  const src = raster.data;
-  for (let i = 0; i < src.length; i++) {
-    const v = src[i];
-    out[i] = v ? (0xFF000000 | ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >>> 16) & 0xFF)) >>> 0 : 0;
-  }
-}
 
 export function createCanvasView(canvas, { getProject, getComposite, getOverlay }) {
   const ctx = canvas.getContext('2d');
@@ -75,7 +66,7 @@ export function createCanvasView(canvas, { getProject, getComposite, getOverlay 
       off.width = raster.w; off.height = raster.h;
       image = offCtx.createImageData(raster.w, raster.h);
     }
-    writeImage(raster, image);
+    rasterToImageData(raster, image);
     offCtx.putImageData(image, 0, 0);
     pixelsDirty = false;
   }

@@ -10,6 +10,7 @@ import { JOSEON_PALETTE, PALETTE_GROUPS } from '../core/palette.js';
 import { h, onLongPress, newId } from './dom.js';
 import { ICONS } from './icons.js';
 import { createCanvasView } from './canvas-view.js';
+import { fitRasterCanvas } from './raster-canvas.js';
 import { openSheet, closeSheet, refreshOpenSheet } from './sheets.js';
 import { showNotice, confirmDialog, formDialog } from './notice.js';
 
@@ -29,25 +30,8 @@ const NUDGES = [['left', '←'], ['up', '↑'], ['right', '→'], ['down', '↓'
 const icon = (name) => { const s = h('span', { class: 'icon' }); s.innerHTML = ICONS[name]; return s; };
 
 function thumbCanvas(part) {
-  const { raster } = renderPart(part);
   const c = h('canvas', { class: 'thumb', width: 48, height: 48 });
-  const g = c.getContext('2d');
-  if (raster.w && raster.h) {
-    const tmp = document.createElement('canvas');
-    tmp.width = raster.w; tmp.height = raster.h;
-    const tctx = tmp.getContext('2d');
-    const img = tctx.createImageData(raster.w, raster.h);
-    const out = new Uint32Array(img.data.buffer);
-    raster.data.forEach((v, i) => { out[i] = v ? (0xFF000000 | ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >>> 16) & 0xFF)) >>> 0 : 0; });
-    tctx.putImageData(img, 0, 0);
-    const s = Math.min(48 / raster.w, 48 / raster.h);
-    const scale = s >= 1 ? Math.floor(s) : s;
-    const w = raster.w * scale;
-    const hh = raster.h * scale;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(tmp, Math.floor((48 - w) / 2), Math.floor((48 - hh) / 2), w, hh);
-  }
-  return c;
+  return fitRasterCanvas(renderPart(part).raster, 48, c);
 }
 
 /**
