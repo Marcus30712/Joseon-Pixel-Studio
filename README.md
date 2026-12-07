@@ -1,5 +1,15 @@
 # 조선 픽셀 스튜디오
 
+![조선 픽셀 스튜디오 — 폰으로 짓는 조선 기와집 도트](docs/cardnews/01-cover.png)
+
+![부품을 탭하면 집이 지어져요: 돌 기단 → 기둥·회벽 → 문·창·툇마루 → 맞배 기와지붕](docs/cardnews/02-assemble.png)
+
+![칸 수만 바꾸면 길어져요: 1칸·3칸·5칸 기와집](docs/cardnews/03-spans.png)
+
+![폰에서 바로 다듬어요: 편집 화면, 도구, 조선 팔레트 30색](docs/cardnews/04-edit.png)
+
+![PNG 한 장이면 Godot로: 1배 내보내기, 투명 배경, Nearest 필터](docs/cardnews/05-godot.png)
+
 조선시대 기와집 부품을 도장처럼 찍어 **조립하고**, 연필로 **다듬어서**, 게임에 넣을 **도트(픽셀) 에셋**을 만드는 웹 공방입니다.
 「조선 파밍」(Godot, 쿼터뷰)에 들어갈 건물을 폰에서 직접 만들기 위해 만들었습니다.
 
@@ -66,6 +76,7 @@ npm run test:e2e    # 폰·PC 화면 브라우저 테스트
 node tools/draw-giwa-parts.mjs   # 기와집 부품 그림 다시 만들기 → src/parts/giwa-house-grids.js
 node tools/preview-house.mjs     # 3칸 기와집 조립 미리보기 → out/
 node tools/make-icons.mjs        # 앱 아이콘 → icons/
+node tools/make-cardnews.mjs     # README 카드뉴스 다시 만들기 → docs/cardnews/ (npm install 필요)
 ```
 
 - 빌드 도구 없이 HTML·CSS·JS 파일이 그대로 배포됩니다.
