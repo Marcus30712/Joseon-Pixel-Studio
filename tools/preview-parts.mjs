@@ -1,5 +1,5 @@
 // 부품 세트를 한 장에 늘어놓아 out/<세트>-preview.png로 저장한다 (눈으로 확인용).
-// 실행: node tools/preview-parts.mjs things|choga|food|cloth
+// 실행: node tools/preview-parts.mjs things|choga|food|cloth [back]
 // 회색 사람(20×32)을 맨 앞에 두어 크기를 비교한다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRaster, stampRaster } from '../src/core/raster.js';
@@ -17,6 +17,7 @@ const SETS = {
 
 const name = process.argv[2] || 'things';
 const parts = await SETS[name]();
+const BACK = process.argv[3] === 'back';
 const COMBOS = [
   ['body-base'],
   ['body-base', 'farmer-clothes', 'head-towel'],
@@ -27,14 +28,15 @@ const COMBOS = [
 ];
 if (name === 'cloth') {
   // 걷기 시트: 몸 + 옷 조합을 한 줄에 하나씩
-  const byId = new Map(parts.map((p) => [p.id, p]));
+  const all = BACK ? (await import('../src/parts/clothing.js')).CLOTH_BACK_PARTS : parts;
+  const byId = new Map(all.map((p) => [BACK ? p.id.replace(/-back$/, '') : p.id, p]));
   const pad = 4;
   const sheet = createRaster(96 + pad * 2, COMBOS.length * (32 + pad) + pad);
   sheet.data.fill(parseHex('#8C93A0'));
   COMBOS.forEach((ids, row) => { for (const id of ids) stampRaster(sheet, byId.get(id).pixels, pad, pad + row * (32 + pad)); });
   mkdirSync(new URL('../out/', import.meta.url), { recursive: true });
-  writeFileSync(new URL('../out/cloth-preview.png', import.meta.url), encodePng(scaleToRgba(sheet, 4)));
-  console.log('out/cloth-preview.png');
+  writeFileSync(new URL(BACK ? '../out/cloth-back-preview.png' : '../out/cloth-preview.png', import.meta.url), encodePng(scaleToRgba(sheet, 4)));
+  console.log(BACK ? 'out/cloth-back-preview.png' : 'out/cloth-preview.png');
   process.exit(0);
 }
 const BG = parseHex('#3A3F4B');

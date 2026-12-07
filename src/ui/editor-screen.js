@@ -19,7 +19,7 @@ import { exportGif } from './export-gif.js';
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.3.1';
+export const APP_VERSION = '0.4.0';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],

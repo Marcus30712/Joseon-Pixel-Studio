@@ -4,6 +4,7 @@
 // 시트 = 24×32 칸 4개를 가로로 이은 96×32. 오른쪽(정면 방향)을 보고 걷는 모습.
 // 옷·모자는 모두 몸과 같은 자세(pose) 함수로 그려 프레임마다 어긋나지 않는다.
 // 프레임: 0 앞다리 앞으로 · 1 지나감(몸 1도트 위) · 2 뒷다리 앞으로 · 3 지나감(몸 1도트 위)
+// 뒷모습(back = true)은 오른쪽 위로 걸어가는 등. 다리·팔·흔들림은 앞모습과 똑같고 머리·옷 앞쪽 장식만 다르다.
 import { CHAR, writeGridsModule } from './iso-draw.mjs';
 
 const FW = 24;
@@ -80,7 +81,7 @@ function legSpan(p, y, extra) {
 }
 
 // ---- 기본 몸 ----
-function drawBody(f) {
+function drawBody(f, back = false) {
   const p = pose(f);
   const m = layer();
   const { up } = p;
@@ -102,16 +103,27 @@ function drawBody(f) {
   // 머리
   const t = p.headTop;
   const rows = [[9, 14], [8, 15], [7, 16], [7, 16], [7, 16], [7, 16], [7, 16], [7, 16], [8, 15], [9, 14]];
-  rows.forEach(([a, b], i) => rect(m, a, t + i, b, t + i, (x) => {
-    if (i <= 1) return '흑';
-    if (i === 2 && x <= 12) return '흑';
-    if (i <= 6 && x <= 9) return '흑';
-    return x <= 10 ? '살빛 그늘' : '살빛';
-  }));
-  rect(m, 11, t - 2, 12, t - 1, '흑'); // 상투
-  px(m, 10, t + 4, '살빛 그늘'); px(m, 10, t + 5, '살빛 그늘'); // 귀
-  rect(m, 12, t + 4, 12, t + 5, '흑'); rect(m, 15, t + 4, 15, t + 5, '흑'); // 눈
-  px(m, 14, t + 7, '살빛 그늘'); // 입
+  if (back) {
+    // 뒤통수: 온통 머리카락, 오른쪽 끝에 귀, 아래에 목덜미
+    rows.forEach(([a, b], i) => rect(m, a, t + i, b, t + i, (x) => {
+      if (i === 9) return '살빛 그늘';
+      return (x + i) % 5 === 0 && i >= 2 && i <= 7 ? '먹기와' : '흑';
+    }));
+    px(m, 16, t + 4, '살빛 그늘'); px(m, 16, t + 5, '살빛 그늘'); // 귀
+    rect(m, 11, t - 2, 12, t - 1, '흑'); // 상투
+    rect(m, 11, t, 12, t, '먹기와'); // 상투 동곳 자리
+  } else {
+    rows.forEach(([a, b], i) => rect(m, a, t + i, b, t + i, (x) => {
+      if (i <= 1) return '흑';
+      if (i === 2 && x <= 12) return '흑';
+      if (i <= 6 && x <= 9) return '흑';
+      return x <= 10 ? '살빛 그늘' : '살빛';
+    }));
+    rect(m, 11, t - 2, 12, t - 1, '흑'); // 상투
+    px(m, 10, t + 4, '살빛 그늘'); px(m, 10, t + 5, '살빛 그늘'); // 귀
+    rect(m, 12, t + 4, 12, t + 5, '흑'); rect(m, 15, t + 4, 15, t + 5, '흑'); // 눈
+    px(m, 14, t + 7, '살빛 그늘'); // 입
+  }
   outerOutline(m, '흑');
   return m;
 }
@@ -121,7 +133,7 @@ function sleeve(m, a, w, c, cuffY) {
   limb(m, a.sx, a.sy, a.hx, Math.min(a.hy - 1, cuffY ?? a.hy - 1), w, c);
 }
 
-function farmerClothes(f) {
+function farmerClothes(f, back = false) {
   const p = pose(f);
   const m = layer();
   const { up } = p;
@@ -132,6 +144,11 @@ function farmerClothes(f) {
   // 저고리
   sleeve(m, p.arms.far, 3, '회벽 그늘');
   rect(m, p.torso.x0 - 1, p.torso.y0, p.torso.x1 + 1, up(21), (x, y) => {
+    if (back) {
+      if (y === p.torso.y0 && x >= 10 && x <= 13) return '회벽 그늘';         // 뒷깃
+      if (x === 12 && y > p.torso.y0) return '회벽 그늘';                    // 등솔기
+      return x <= p.torso.x0 ? '회벽 그늘' : '한지';
+    }
     if (y === p.torso.y0 && x >= 11 && x <= 13) return '회벽 그늘';           // 깃
     if ((x === 12 && y === up(15)) || (x === 13 && y === up(16))) return '회벽 그늘';
     if (x === 13 && y >= up(17) && y <= up(19)) return '밝은 나무';          // 고름
@@ -141,17 +158,24 @@ function farmerClothes(f) {
   return m;
 }
 
-function headTowel(f) {
+function headTowel(f, back = false) {
   const p = pose(f);
   const m = layer();
   const t = p.headTop;
   rect(m, 7, t + 2, 16, t + 3, (x, y) => (y === t + 3 || x <= 8 ? '회벽 그늘' : '백'));
-  rect(m, 5, t + 2, 6, t + 4, (x) => (x === 5 ? '회벽 그늘' : '백')); // 뒤 매듭
-  px(m, 5, t + 5, '회벽 그늘');
+  if (back) {
+    // 뒤에서 보면 매듭이 뒤통수 가운데에, 끝자락이 두 갈래로 늘어진다
+    rect(m, 11, t + 1, 12, t + 4, (x, y) => (y === t + 4 || x === 11 ? '회벽 그늘' : '백'));
+    px(m, 10, t + 5, '백'); px(m, 10, t + 6, '회벽 그늘');
+    px(m, 13, t + 5, '백'); px(m, 13, t + 6, '회벽 그늘');
+  } else {
+    rect(m, 5, t + 2, 6, t + 4, (x) => (x === 5 ? '회벽 그늘' : '백')); // 뒤 매듭
+    px(m, 5, t + 5, '회벽 그늘');
+  }
   return m;
 }
 
-function seonbiDopo(f) {
+function seonbiDopo(f, back = false) {
   const p = pose(f);
   const m = layer();
   const { up } = p;
@@ -164,20 +188,27 @@ function seonbiDopo(f) {
     }
     for (let x = l; x <= r; x++) {
       let c = x <= l ? '회벽 그늘' : '백';
-      if (y === p.torso.y0 && x >= 11 && x <= 13) c = '회벽 그늘';                 // 깃
+      if (y === p.torso.y0 && x >= (back ? 10 : 11) && x <= 13) c = '회벽 그늘';  // 깃 (뒤에서는 뒷깃)
       if (y > up(21) && (x - l) % 4 === 2) c = '회벽';                            // 주름
       if (y === up(19)) c = '청';                                                 // 세조대
       if (y === 28) c = '회벽 그늘';                                              // 밑단
       px(m, x, y, c);
     }
   }
-  rect(m, 14, up(20), 14, up(24), '청'); // 세조대 술
-  px(m, 14, up(25), '삼청');
+  if (back) {
+    // 세조대 매듭이 등 가운데, 술이 두 갈래로
+    rect(m, 11, up(18), 13, up(20), (x, y) => (y === up(19) && x === 12 ? '삼청' : '청'));
+    rect(m, 11, up(21), 11, up(24), '청'); px(m, 11, up(25), '삼청');
+    rect(m, 13, up(21), 13, up(23), '청'); px(m, 13, up(24), '삼청');
+  } else {
+    rect(m, 14, up(20), 14, up(24), '청'); // 세조대 술
+    px(m, 14, up(25), '삼청');
+  }
   sleeve(m, p.arms.near, 4, '백', p.arms.near.hy - 1);
   return m;
 }
 
-function gat(f) {
+function gat(f, back = false) {
   const p = pose(f);
   const m = layer();
   const t = p.headTop;
@@ -191,11 +222,11 @@ function gat(f) {
   rect(m, 7, t + 1, 16, t + 1, (x) => (x % 2 ? '진회' : '회'));
   rect(m, 5, t + 2, 18, t + 2, (x) => (x <= 6 || x >= 17 ? '흑' : x % 2 ? '회' : '연회'));
   // 갓끈(구슬): 얼굴 옆을 지나 턱 아래로 늘어진다
-  [[17, 3], [17, 4], [17, 5], [17, 6], [16, 8], [15, 9], [15, 10], [14, 11]].forEach(([x, dy], i) => px(m, x, t + dy, i % 2 ? '흑' : '석간주'));
+  if (!back) [[17, 3], [17, 4], [17, 5], [17, 6], [16, 8], [15, 9], [15, 10], [14, 11]].forEach(([x, dy], i) => px(m, x, t + dy, i % 2 ? '흑' : '석간주'));
   return m;
 }
 
-function chimaJeogori(f) {
+function chimaJeogori(f, back = false) {
   const p = pose(f);
   const m = layer();
   const { up } = p;
@@ -214,12 +245,15 @@ function chimaJeogori(f) {
   // 저고리(짧다)
   sleeve(m, p.arms.far, 3, '석황');
   rect(m, p.torso.x0 - 1, p.torso.y0, p.torso.x1 + 1, up(17), (x, y) => {
-    if (y === p.torso.y0 && x >= 11 && x <= 13) return '백';                     // 동정
-    if (x === 12 && y === up(15)) return '백';
+    if (y === p.torso.y0 && x >= (back ? 10 : 11) && x <= 13) return '백';      // 동정 (뒤에서는 목 뒤로 둘러진 부분)
+    if (!back && x === 12 && y === up(15)) return '백';
+    if (back && x === 12 && y > p.torso.y0) return '석황';                     // 등솔기
     return x <= p.torso.x0 ? '석황' : '황';
   });
-  rect(m, 13, up(16), 13, up(20), '적'); // 고름
-  px(m, 14, up(17), '적');
+  if (!back) {
+    rect(m, 13, up(16), 13, up(20), '적'); // 고름
+    px(m, 14, up(17), '적');
+  }
   sleeve(m, p.arms.near, 3, (x, y) => (y >= p.arms.near.hy - 2 ? '삼청' : '황')); // 끝동
   return m;
 }
@@ -277,17 +311,21 @@ function sheet(draw) {
   return { pixels: { origin: [0, 0], rows: rows.map((r) => r.join('')) } };
 }
 
-const GRIDS = {
-  'body-base': sheet(drawBody),
-  'farmer-clothes': sheet(farmerClothes),
-  'head-towel': sheet(headTowel),
-  'seonbi-dopo': sheet(seonbiDopo),
-  gat: sheet(gat),
-  'chima-jeogori': sheet(chimaJeogori),
-  paeraengi: sheet(paeraengi),
-  satgat: sheet(satgat),
-  hapjukseon: sheet(hapjukseon),
+const DRAW = {
+  'body-base': drawBody,
+  'farmer-clothes': farmerClothes,
+  'head-towel': headTowel,
+  'seonbi-dopo': seonbiDopo,
+  gat,
+  'chima-jeogori': chimaJeogori,
+  paeraengi,
+  satgat,
+  hapjukseon,
 };
+// 앞모습 9개, 그 짝인 뒷모습 9개 (id 뒤에 -back)
+const GRIDS = {};
+for (const [id, draw] of Object.entries(DRAW)) GRIDS[id] = sheet((f) => draw(f, false));
+for (const [id, draw] of Object.entries(DRAW)) GRIDS[`${id}-back`] = sheet((f) => draw(f, true));
 
 writeGridsModule('src/parts/cloth-grids.js',
   '// 자동 생성 파일: node tools/draw-cloth-parts.mjs\n'

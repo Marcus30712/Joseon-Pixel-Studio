@@ -3,6 +3,6 @@ import { GIWA_HOUSE_PARTS } from './giwa-house.js';
 import { THING_PARTS } from './things.js';
 import { CHOGA_PARTS } from './choga-house.js';
 import { FOOD_PARTS } from './food.js';
-import { CLOTH_PARTS } from './clothing.js';
+import { CLOTH_PARTS, CLOTH_BACK_PARTS } from './clothing.js';
 
-export const ALL_PARTS = [...GIWA_HOUSE_PARTS, ...CHOGA_PARTS, ...THING_PARTS, ...FOOD_PARTS, ...CLOTH_PARTS];
+export const ALL_PARTS = [...GIWA_HOUSE_PARTS, ...CHOGA_PARTS, ...THING_PARTS, ...FOOD_PARTS, ...CLOTH_PARTS, ...CLOTH_BACK_PARTS];
