@@ -12,7 +12,7 @@ export const MSG_LAYER = '층 데이터가 손상됐어요';
 export const MSG_COLOR = '색 형식이 잘못됐어요';
 export const MSG_PART = '부품 데이터가 손상됐어요';
 
-const CATEGORIES = new Set(['roof', 'wall', 'opening', 'base', 'whole', 'thing', 'food', 'cloth', 'etc', 'mine']);
+const CATEGORIES = new Set(['roof', 'wall', 'opening', 'base', 'whole', 'thing', 'animal', 'food', 'cloth', 'etc', 'mine']);
 const PLACES = new Set(['anchor', 'center', 'origin']);
 
 export class FileFormatError extends Error {

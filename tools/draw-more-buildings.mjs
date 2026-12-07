@@ -8,12 +8,10 @@
 // 그래서 다음 칸에 가려야 할 앞 칸의 도트가 덮이지 않도록, 어차피 안 보이는 점은 처음부터 찍지 않고,
 // 남은 화면 칸 겹침은 fixSeams가 손질한다 (tests/core/more-buildings-seams.test.js).
 import { pathToFileURL } from 'node:url';
-import { CHAR, mod, newCanvas, front, side, top, surface, put, toGrid, writeGridsModule } from './iso-draw.mjs';
+import { mod, newCanvas, front, side, top, surface, put, toGrid, writeGridsModule } from './iso-draw.mjs';
 import { GIWA, drawRoof } from './draw-giwa-parts.mjs';
-import { renderTurntable } from '../src/core/turntable.js';
-import { JOSEON_PALETTE } from '../src/core/palette.js';
-import { pxToHex } from '../src/core/color.js';
 import { WHOLE_MODELS } from '../src/parts/models/whole.js';
+import { firstFrameGrid } from './frame-grid.mjs';
 
 const { Z0, ZT, Z_EAVE, V_RIDGE, Z_RIDGE, COLW, BAY, DEPTH, EAVE_OUT, RIDGE_H, MARU_OUT } = GIWA;
 
@@ -276,32 +274,6 @@ function fortressWall() {
   for (let k = 0; k < BAY; k += 8) side(middle, k + 8, [0, YJ_T], [SW_H + 3, SW_H + YJ_H], () => '진회'); // 틈 오른쪽 여장의 옆면
   const end = newCanvas();
   return { start, middle, end };
-}
-
-// ───────────────────────── 한 채 건물 (모형 0번 장) ─────────────────────────
-const NAME = new Map(JOSEON_PALETTE.map((c) => [c.hex, c.name]));
-function firstFrameGrid(model) {
-  const t = renderTurntable((m) => model.build(m), { center: model.center });
-  const f = t.frames[0];
-  let left = Infinity, topY = Infinity, right = -Infinity, bottom = -Infinity;
-  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
-    if (!f.data[y * f.w + x]) continue;
-    left = Math.min(left, x); right = Math.max(right, x);
-    topY = Math.min(topY, y); bottom = Math.max(bottom, y);
-  }
-  const rows = [];
-  for (let y = topY; y <= bottom; y++) {
-    let row = '';
-    for (let x = left; x <= right; x++) {
-      const px = f.data[y * f.w + x];
-      if (!px) { row += '.'; continue; }
-      const ch = CHAR[NAME.get(pxToHex(px))];
-      if (!ch) throw new Error(`글자가 없는 색: ${pxToHex(px)}`);
-      row += ch;
-    }
-    rows.push(row.replace(/\.+$/, ''));
-  }
-  return { origin: [t.origin.x - left, t.origin.y - topY], rows };
 }
 
 // ───────────────────────── 이음매 손질 ─────────────────────────

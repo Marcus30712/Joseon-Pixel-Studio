@@ -123,3 +123,9 @@ test('a part file can carry the v0.8.0 한 채 (whole building) category', () =>
   const back = readFile(JSON.parse(JSON.stringify(partsToFile(parts)))).parts;
   assert.equal(back[0].category, 'whole');
 });
+
+test('a part file can carry the v0.9.0 가축 (animal) category', () => {
+  const parts = [makeFixedPart({ id: 'a', category: 'animal' })];
+  const back = readFile(JSON.parse(JSON.stringify(partsToFile(parts)))).parts;
+  assert.equal(back[0].category, 'animal');
+});
