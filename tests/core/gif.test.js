@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeGif, MSG_GIF_COLORS } from '../../src/core/gif.js';
-import { sheetFrames, gifFileName, walkGifDelays, turnGifFileName, motionFileName, framesStrip, motionFrames } from '../../src/core/exporter.js';
+import { sheetFrames, gifFileName, walkGifDelays, turnGifFileName, motionFileName, framesStrip, facingFrames } from '../../src/core/exporter.js';
 import { createProject } from '../../src/core/project.js';
 import { createRaster, setPx } from '../../src/core/raster.js';
 import { parseHex } from '../../src/core/color.js';
@@ -84,6 +84,6 @@ test('a motion strip puts the frames side by side, left to right', () => {
 test('a flipped animal exports flipped: every motion frame is mirrored left-right', () => {
   const a = createRaster(3, 1); a.data[0] = 5;
   const motion = { frameW: 3, frameH: 1, frames: [a] };
-  assert.deepEqual(Array.from(motionFrames(motion, false)[0].data), [5, 0, 0]);
-  assert.deepEqual(Array.from(motionFrames(motion, true)[0].data), [0, 0, 5]);
+  assert.deepEqual(Array.from(facingFrames(motion, false)[0].data), [5, 0, 0]);
+  assert.deepEqual(Array.from(facingFrames(motion, true)[0].data), [0, 0, 5]);
 });

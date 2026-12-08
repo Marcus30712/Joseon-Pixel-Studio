@@ -21,7 +21,7 @@ import { turntableFor, hasTurntable, motionFor, hasMotion } from '../parts/turnt
 import { deliverFile } from './files.js';
 import { exportFileName } from '../core/exporter.js';
 
-export const APP_VERSION = '0.10.0';
+export const APP_VERSION = '0.10.1';
 
 const TOOLS = [
   ['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'],
@@ -378,7 +378,7 @@ export function openEditor(root, project, hooks) {
         h('p', { class: 'muted' }, `${turn.frameW * exportScale} × ${turn.frameH * exportScale} 도트 · 45°씩 8장 · 1초에 한 바퀴 · 투명 배경`),
         layer.edited ? h('p', { class: 'muted' }, '연필로 손본 부분은 들어가지 않아요. 원래 부품 모양으로 돌아요.') : null,
         h('button', { type: 'button', class: 'primary wide', 'data-action': 'export-turn-gif', onclick: async () => {
-          const out = exportTurnGif(layer.name, turn, exportScale);
+          const out = exportTurnGif(layer.name, turn, exportScale, Boolean(layer.flipX));
           await deliverFile(out.blob, out.fileName);
           api.close();
           showNotice(`${out.fileName} 저장`);

@@ -288,3 +288,25 @@ test('animal motion (v0.10.0): 황소 walks as a 4-frame GIF and wags as a 4-fra
   assert.ok(!(await page.locator('.sheet').innerText()).includes('null'), 'no stray "null" in the turn dialog either');
   await ctx.close();
 });
+
+test('a flipped thing spins from its flipped pose: the turn GIF differs from the unflipped one (v0.10.1)', async () => {
+  const ctx = await browser.newContext({ ...DESKTOP, acceptDownloads: true });
+  const page = await openApp(ctx, server.url);
+  await page.evaluate(() => window.__studio.openNew());
+  await page.waitForFunction(() => window.__studio.editor);
+  await page.locator('.parts-tabs button', { hasText: '물건' }).click();
+  await page.locator('.parts-thumbs button[title="지게"]').click();
+  const saveTurn = async () => {
+    await page.locator('.sheet button[data-action="turn-gif"]').click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.sheet button[data-action="export-turn-gif"]').click()]);
+    return readFile(await dl.path());
+  };
+  await page.locator('.tools button[data-action="layers"]').click();
+  const plain = await saveTurn();
+  await page.locator('.tools button[data-action="layers"]').click();
+  await page.locator('.sheet button[data-action="flip"]').click(); // 층 시트는 열린 채로 남는다
+  const flipped = await saveTurn();
+  assert.equal(flipped.length > 0 && plain.length > 0, true);
+  assert.ok(!flipped.equals(plain), 'flipped turn GIF differs');
+  await ctx.close();
+});

@@ -1,5 +1,5 @@
 // PNG 내보내기: 합성 결과 → 배율 확대(보간 없음) → PNG Blob
-import { scaleToRgba, exportFileName, framesStrip, motionFileName, motionFrames } from '../core/exporter.js';
+import { scaleToRgba, exportFileName, framesStrip, motionFileName, facingFrames } from '../core/exporter.js';
 
 export async function exportPng(project, raster, scale) {
   const blob = await pngBlob(raster, scale);
@@ -8,7 +8,7 @@ export async function exportPng(project, raster, scale) {
 
 /** 가축 움직임 4장을 가로 띠 PNG로 (게임 엔진용). flipX면 장마다 좌우 뒤집어서 */
 export async function exportMotionPng(name, action, motion, scale, flipX = false) {
-  const blob = await pngBlob(framesStrip(motionFrames(motion, flipX)), scale);
+  const blob = await pngBlob(framesStrip(facingFrames(motion, flipX)), scale);
   return { blob, fileName: motionFileName(name, action, motion.frameW, motion.frameH, scale, 'png') };
 }
 
