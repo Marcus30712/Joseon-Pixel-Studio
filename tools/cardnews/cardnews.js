@@ -9,7 +9,7 @@ import { ALL_PARTS } from '../../src/parts/index.js';
 import { SHEET } from '../../src/parts/clothing.js';
 import { rasterToCanvas } from '../../src/ui/raster-canvas.js';
 
-const VERSION = '0.10.0';
+const VERSION = '0.10.1';
 const URL_TEXT = 'marcus30712.github.io/Joseon-Pixel-Studio';
 const TOTAL = 5;
 const parts = new Map(ALL_PARTS.map((p) => [p.id, p]));

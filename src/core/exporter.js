@@ -87,7 +87,7 @@ export function framesStrip(frames) {
   return out;
 }
 
-/** 내보낼 움직임 장들: 층을 좌우 뒤집었으면 장마다 뒤집는다 (놓은 그림과 같은 방향) */
-export function motionFrames(motion, flipX) {
+/** 내보낼 장들(돌리기·움직임): 층을 좌우 뒤집었으면 장마다 뒤집는다 (놓은 그림과 같은 방향) */
+export function facingFrames(motion, flipX) {
   return flipX ? motion.frames.map(flipRasterX) : motion.frames;
 }
